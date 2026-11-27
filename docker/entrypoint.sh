@@ -115,6 +115,6 @@ if ! gosu nexcrate sh -c 'touch "$1/.write-test"' sh "$DATA_DIR" 2>/dev/null; th
     echo "  run 'id' on the host and use the uid and gid it reports." >&2
     exit 1
 fi
-rm -f "$DATA_DIR/.write-test"
+gosu nexcrate rm -f "$DATA_DIR/.write-test"
 
 exec gosu nexcrate "$@"
