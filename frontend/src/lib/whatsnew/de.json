@@ -1062,6 +1062,33 @@
           "Nach einem Update zeigt der Browser gleich das neue Symbol statt eines alten aus seinem Zwischenspeicher.",
           "Die Datenbank ändert sich nicht."
         ]
-      }
+      },
+    "1.11.0": {
+      "lead": "nexcrate kann jetzt nach der normalen Ausgabe eines Albums suchen statt immer nach der mit den meisten Titeln.",
+      "sections": [
+        {
+          "title": "Standardausgabe bevorzugen",
+          "body": "Mit „Standardausgabe“ bleiben Deluxe, Expanded, limitierte Ausgaben und Boxen außen vor, solange es eine normale gibt. „Meiste Titel“ ist die Regel von bisher. Eine vorhandene Musikbibliothek behält sie, bis du umstellst; eine neue startet mit der Standardausgabe.",
+          "where": "Einstellungen › Fassungen › Musik"
+        },
+        {
+          "title": "Vollständige Alben behalten",
+          "body": "Passen die Dateien eines Albums vollständig auf eine Ausgabe, ist es fertig, und nexcrate fragt nicht mehr nach. Beim Umstellen ziehen vorhandene Alben nach, und offene Fragen dazu beantworten sich, wenn ihr Album damit vollständig ist. Ausgaben, die du selbst gewählt hast, bleiben.",
+          "where": "Einstellungen › Fassungen › Musik"
+        },
+        {
+          "title": "Ausgaben über die API",
+          "body": "Programme mit API-Schlüssel können die Ausgaben eines Albums lesen, das Ziel setzen und für einen Download die passende Ausgabe als Ziel nehmen.",
+          "where": "/api/docs"
+        }
+      ],
+      "smallTitle": "Außerdem",
+      "small": [
+        "Ein gutes Release der normalen Ausgabe gilt nicht mehr als zu klein, nur weil das Ziel eine viel größere Ausgabe ist.",
+        "Die Karte zu einer anderen Ausgabe sagt jetzt „Ziel behalten“ statt „Weiter suchen“, denn eine Suche folgt daraus nicht immer.",
+        "nexcrate startet wieder mit streng beschränkten Container-Rechten (cap_drop: ALL).",
+        "Die Datenbank ändert sich nicht."
+      ]
+    }
   }
 }

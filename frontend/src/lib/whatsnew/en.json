@@ -1062,6 +1062,33 @@
           "After an update the browser shows the new icon right away instead of an old one from its cache.",
           "The database does not change."
         ]
-      }
+      },
+    "1.11.0": {
+      "lead": "nexcrate can now look for the normal edition of an album instead of always the one with the most tracks.",
+      "sections": [
+        {
+          "title": "Prefer the standard edition",
+          "body": "With “Standard edition”, deluxe, expanded and limited editions and boxes are left out while there is a normal one. “Most tracks” is the rule from before. An existing music library keeps it until you change it; a new one starts with the standard edition.",
+          "where": "Settings › Versions › Music"
+        },
+        {
+          "title": "Keep complete albums",
+          "body": "When the files of an album fit an edition completely, it is done and nexcrate no longer asks. Changing the setting also updates the albums you have, and open questions are answered when their album is complete that way. Editions you chose yourself stay.",
+          "where": "Settings › Versions › Music"
+        },
+        {
+          "title": "Editions through the API",
+          "body": "Programs with an API key can read the releases of an album, set its target, and take the release a download fits as the target.",
+          "where": "/api/docs"
+        }
+      ],
+      "smallTitle": "Also",
+      "small": [
+        "A good release of the normal edition is no longer too small just because the target is a much larger edition.",
+        "The card about another edition now says “Keep the target” instead of “Keep searching”, as a search does not always follow.",
+        "nexcrate starts again with tightly restricted container rights (cap_drop: ALL).",
+        "The database does not change."
+      ]
+    }
   }
 }
