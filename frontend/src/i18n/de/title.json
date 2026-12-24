@@ -390,6 +390,9 @@
       "line": "Ziel:",
       "reason": {
         "mostTracks": "Meiste Titel",
+        "standardEdition": "Standardausgabe",
+        "expandedClause_one": "{{value}} erweiterte Ausgabe ausgelassen",
+        "expandedClause_other": "{{value}} erweiterte Ausgaben ausgelassen",
         "mostTracksNoBox": "Meiste Titel ohne Box",
         "onlyCandidate": "Einzige brauchbare Ausgabe",
         "rule": "Nach Regel gewählt",
@@ -408,8 +411,8 @@
       }
     },
     "suggestion": {
-      "title": "Größere Ausgabe verfügbar.",
-      "text": "{{release}} bringt mehr Titel, blieb aber wegen der Regel außen vor."
+      "title": "Die Regel würde eine andere Ausgabe wählen.",
+      "text": "{{release}}. Weil schon Dateien da sind, bleibt das Ziel, bis du es änderst."
     },
     "tracks": {
       "title": "Titel",

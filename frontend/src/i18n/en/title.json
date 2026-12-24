@@ -390,6 +390,9 @@
       "line": "Target:",
       "reason": {
         "mostTracks": "Most tracks",
+        "standardEdition": "Standard edition",
+        "expandedClause_one": "{{value}} expanded edition left out",
+        "expandedClause_other": "{{value}} expanded editions left out",
         "mostTracksNoBox": "Most tracks, without a box",
         "onlyCandidate": "Only usable release",
         "rule": "Chosen by the rule",
@@ -408,8 +411,8 @@
       }
     },
     "suggestion": {
-      "title": "A bigger release is available.",
-      "text": "{{release}} brings more tracks but was left out by the rule."
+      "title": "The rule would choose another release.",
+      "text": "{{release}}. As files are there already, the target stays until you change it."
     },
     "tracks": {
       "title": "Tracks",

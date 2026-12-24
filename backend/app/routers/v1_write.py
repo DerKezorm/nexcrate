@@ -28,11 +28,12 @@ from ..services.downloads import seeding as download_seeding
 from ..services.downloads import store as download_store
 from ..services.music import musicbrainz as mb
 from . import library as library_router
-from .v1 import TitleOut
+from .v1 import TargetReleaseOut, TitleOut
 
 router = APIRouter(prefix="/api/v1", tags=["v1"], dependencies=[Depends(require_scope("read"))])
 
 RequestKey = Annotated[ApiKey, Depends(require_scope("request"))]
+OperateKey = Annotated[ApiKey, Depends(require_scope("operate"))]
 
 _TITLE_ERRORS = (
     (422, "kind_unsupported"),
@@ -349,6 +350,61 @@ def set_monitoring(kind: str, ref: str, payload: MonitoringIn, key: RequestKey) 
         kind, ref, payload.monitored, payload.versions, _scope(payload.series), _caller(key)
     )
     return MonitoringOut.model_validate(found)
+
+
+class AlbumReleaseOut(TargetReleaseOut):
+    disambiguation: str | None = Field(description="MusicBrainz's note, such as deluxe edition.")
+    target: bool = Field(description="True for the release nexcrate aims for now.")
+
+
+class AlbumReleasesOut(BaseModel):
+    items: list[AlbumReleaseOut] = Field(description="Official releases, the earliest first.")
+
+
+class TargetReleaseIn(BaseModel):
+    release: str | None = Field(
+        description="`mbid:<release>` of GET .../releases; null hands the choice back to the owner's rule.",
+        max_length=200,
+    )
+
+
+def _album_only(kind: str) -> None:
+    if kind != "album":
+        raise error("scope_not_for_kind", f"A {kind} has no releases to choose from.", 422, kind=kind)
+
+
+@router.get(
+    "/titles/{kind}/{ref}/releases",
+    response_model=AlbumReleasesOut,
+    summary="The releases of an album",
+    description="Only for an album: every official release that may be its target. Since 24.12.2026.",
+    responses=v1_error_responses(*_TITLE_ERRORS, (422, "scope_not_for_kind")),
+)
+def read_releases(kind: str, ref: str, db: DbSession) -> AlbumReleasesOut:
+    _album_only(kind)
+    title = writing.title_of(db, kind, ref)
+    return AlbumReleasesOut.model_validate({"items": titles.album_releases(db, title.id)})
+
+
+@router.put(
+    "/titles/{kind}/{ref}/target",
+    response_model=TitleOut,
+    summary="Choose the target release of an album",
+    description=(
+        "Only for an album: nexcrate aims for this release from now on, and its rule never changes it. No file "
+        "moves and nothing is searched. Needs the scope operate. Since 24.12.2026."
+    ),
+    responses=v1_error_responses(
+        *_TITLE_ERRORS,
+        (422, "scope_not_for_kind"),
+        (404, "version_not_found"),
+        (409, "version_fed_by_source"),
+        (422, "release_not_of_album"),
+    ),
+)
+def set_target(kind: str, ref: str, payload: TargetReleaseIn, key: OperateKey) -> TitleOut:
+    _album_only(kind)
+    return TitleOut.model_validate(music_writing.set_target(ref, payload.release, _caller(key)))
 
 
 class DeleteFilesIn(BaseModel):

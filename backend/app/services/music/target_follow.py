@@ -7,6 +7,7 @@ another release (more tracks, another pressing). nexcrate showed tracks as missi
   recording or by its unique name (``same_song``), whichever release the files were filed on.
 * **Nothing lost**: the release has at least as many tracks of music as the target, or every song of the target is on
   it as well. Then a target the rule chose goes there by itself, as ``rule`` with the reason ``files``.
+* With "keep what is complete" on (``editions.keep_owned``, issue #29) it goes there even when songs are lost.
 * Otherwise, and always for the owner's own choice or a source's, the owner is asked: the download waits as
   ``album_fits_other_release`` with the release and what the target would lose.
 * Only releases the rule would take at all: official, audio only, with tracks, the album's own version (no live,
@@ -26,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as OrmSession
 
 from ...models import Release, ReleaseTrack, Title, TrackFile, Version, VersionDefinition
-from . import same_song, store, target
+from . import editions, same_song, store, target
 
 logger = logging.getLogger("nexcrate.music")
 
@@ -116,25 +117,15 @@ def fit_of(db: OrmSession, title: Title, version: Version, language: str) -> Fit
     return Fit(chosen.id, len(theirs), len(ours), lost, nothing_lost and version.target_set_by in MOVABLE)
 
 
+def moves(db: OrmSession, version: Version, fit: Fit) -> bool:
+    """Whether the target goes to the release without asking: nothing is lost, or the owner said once to keep what is
+    complete (``editions.keep_owned``). Never the owner's own choice nor a source's."""
+    return fit.automatic or (version.target_set_by in MOVABLE and editions.keep_owned(db))
+
+
 def follow(db: OrmSession, title: Title, version: Version, fit: Fit, *, moment: Any) -> None:
     """The target goes to the release the files fit, as the rule's choice with the reason ``files``."""
-    definition = db.get(VersionDefinition, version.version_definition_id)
-    old = db.get(Release, version.target_release_id) if version.target_release_id is not None else None
-    new = db.get(Release, fit.release_id)
-    version.target_release_id = fit.release_id
-    version.target_set_by = "rule"
-    version.target_reason = {"codes": [{"code": "files"}]}
-    version.target_suggestion_id = None
-    store._history(
-        db,
-        title.id,
-        version.id,
-        definition,
-        "target_changed",
-        moment,
-        f"{store._release_text(old)} > {store._release_text(new)}",
-    )
-    store._count_tracks(db, version)
+    store.move_target(db, title, version, fit.release_id, [{"code": "files"}], moment=moment)
 
 
 # --- Once for the albums there are (17.11.2026) --------------------------------------------------------------------- #
@@ -182,6 +173,28 @@ def survey(db: OrmSession, language: str) -> list[dict[str, Any]]:
     return found
 
 
+def settle_files(title_id: int, version_id: int) -> None:
+    """After a target moved: files of several releases follow its names and tags, and release.nex is written again."""
+    from ...db import SessionLocal
+    from ...models import Artist
+    from .. import companions_album, naming_music
+    from ..rename import music as rename_music
+    from . import album_read, align, tag_writing
+
+    with SessionLocal() as db:
+        title, version = db.get(Title, title_id), db.get(Version, version_id)
+        if title is None or version is None:
+            return
+        folder = album_read.album_folder(version)
+        artist = db.get(Artist, title.artist_id) if title.artist_id is not None else None
+        if folder is not None and artist is not None:
+            facts = rename_music.album_facts(artist, title)
+            write_tags = tag_writing.write_enabled(db)
+            align.align(db, version, folder, naming_music.load(db), facts, write_tags=write_tags)
+            db.commit()
+    companions_album.write_version(version_id)
+
+
 def run(mode: str) -> Path:
     """``preview`` looks, ``apply`` moves every target ``survey`` names to the release the files fit, writes the album
     folder's release.nex again and lets files of several releases follow the new target. The report lies beside the
@@ -189,10 +202,8 @@ def run(mode: str) -> Path:
     import json
 
     from ...db import SessionLocal
-    from ...models import Artist, utcnow
-    from .. import companions_album, logs, naming_music
-    from ..rename import music as rename_music
-    from . import album_read, align, tag_writing
+    from ...models import utcnow
+    from .. import logs
 
     if mode not in MODES:
         raise ValueError(mode)
@@ -200,8 +211,6 @@ def run(mode: str) -> Path:
     with SessionLocal() as db:
         language = store.account_language(db)
         findings = survey(db, language)
-        naming = naming_music.load(db)
-        write_tags = tag_writing.write_enabled(db)
     moved: list[int] = []
     failed: list[dict[str, Any]] = []
     if mode == "apply":
@@ -215,14 +224,8 @@ def run(mode: str) -> Path:
                         continue
                     follow(db, title, version, fit, moment=moment)
                     db.commit()
-                    folder = album_read.album_folder(version)
-                    artist = db.get(Artist, title.artist_id) if title.artist_id is not None else None
-                    if folder is not None and artist is not None:
-                        facts = rename_music.album_facts(artist, title)
-                        align.align(db, version, folder, naming, facts, write_tags=write_tags)
-                        db.commit()
                 moved.append(finding["version_id"])
-                companions_album.write_version(finding["version_id"])
+                settle_files(finding["title_id"], finding["version_id"])
             except Exception as exc:  # one album never stops the run
                 logger.exception("Target follow: album %d could not be changed", finding["title_id"])
                 failed.append({"title_id": finding["title_id"], "error": type(exc).__name__})

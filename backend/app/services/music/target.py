@@ -1,4 +1,5 @@
-"""The target release of an album: deluxe yes, box no.
+"""The target release of an album, by the edition the owner prefers (``editions``): ``most_tracks`` (deluxe yes, box
+no) or ``standard``.
 
 A pure function over the releases of an album, without database or network, with its reasons as codes and values,
 so the interface can say in one sentence why this release and not that one. Lidarr takes the release with the most
@@ -13,12 +14,27 @@ tracks and lands in the box (planungsgrundlage h: OK Computer's 91-track box on 
 4. The most tracks win; tracks of another version ("Song (instrumental)" as bonus tracks) count no more than gaps.
 5. Ties: digital before CD before vinyl before anything else, then the country order of the settings, then the
    earliest date, then the id.
+
+**The standard edition** (24.12.2026, issue #29) takes other steps for 3 and 4, as MusicBrainz has no field for it:
+
+3. Releases that call themselves more than the album (``versions.is_expanded``: deluxe, expanded, limited, box) are
+   left out while another one is there.
+4. The number of tracks most of the others have wins; the same number of releases: the one that came out first.
+
+Measured on 5,634 albums with 46,578 releases. "The earliest release" was worse (single-track pre-releases, a first
+pressing of one country), and a media brake halves real double albums ("Life After Death" 12 of 24 tracks).
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
+
+#: Which edition of an album the owner prefers as the target.
+MOST_TRACKS = "most_tracks"
+STANDARD = "standard"
+EDITIONS = (MOST_TRACKS, STANDARD)
 
 #: Formats that carry no audio for the player: a release with one of them is never a target.
 #: Lidarr's list (``NonAudioMedia``, b) plus what the bench showed (B1: Download Card, slotMusic).
@@ -61,6 +77,8 @@ class Candidate:
     other_versions: frozenset[str] = frozenset()
     #: Tracks of another version than the album ("Song (instrumental)"); the rule counts them as little as gaps.
     version_count: int = 0
+    #: The release calls itself more than the standard edition (``versions.is_expanded``).
+    expanded: bool = False
 
     @property
     def media_count(self) -> int:
@@ -78,6 +96,7 @@ class Choice:
     chosen: Candidate | None
     #: ``most_tracks``, ``filler_ignored`` (a release with more tracks lost, because the surplus is gaps),
     #: ``media_brake`` (with the ids and media counts left out), ``format``, ``country``,
+    #: ``standard_edition``, ``expanded_left_out`` (the standard edition's rule),
     #: ``earliest``, ``only_candidate``, ``no_candidate`` (with why: ``no_official``, ``no_audio``, ``no_tracks``).
     reasons: list[dict[str, Any]] = field(default_factory=list)
 
@@ -159,8 +178,21 @@ def is_filler(name: str | None, length_ms: int | None) -> bool:
     return length_ms is not None and length_ms < FILLER_BELOW_MS
 
 
-def choose(releases: list[Candidate], countries: tuple[str, ...] | list[str]) -> Choice:
-    """The target release of an album by the target rule, with the reasons."""
+def _usual_count(releases: list[Candidate]) -> int:
+    """The number of tracks of music most releases have. A tie goes to the number that came out first, by the month
+    (many dates name no day), then to the smaller one."""
+    counts = Counter(release.music_count for release in releases)
+    most = max(counts.values())
+    return min(
+        (count for count, releases_of in counts.items() if releases_of == most),
+        key=lambda count: (min(date_key(r.date) for r in releases if r.music_count == count)[:7], count),
+    )
+
+
+def choose(
+    releases: list[Candidate], countries: tuple[str, ...] | list[str], edition: str = MOST_TRACKS
+) -> Choice:
+    """The target release of an album by the target rule of the preferred edition, with the reasons."""
     official = [release for release in releases if (release.status or "official") == "official"]
     if not official:
         return Choice(None, [{"code": "no_candidate", "why": "no_official"}])
@@ -175,6 +207,8 @@ def choose(releases: list[Candidate], countries: tuple[str, ...] | list[str]) ->
     if same and len(same) < len(candidates):
         reasons.append({"code": "other_version", "left_out": len(candidates) - len(same)})
         candidates = same
+    if edition == STANDARD:
+        return _standard(candidates, countries, reasons)
     fewest = min(release.media_count for release in candidates)
     kept = [release for release in candidates if release.media_count <= fewest + 1]
     boxes = [release for release in candidates if release.media_count > fewest + 1]
@@ -200,6 +234,30 @@ def choose(releases: list[Candidate], countries: tuple[str, ...] | list[str]) ->
     longest = max(kept, key=lambda release: release.track_count)
     if longest.track_count > most and longest not in leaders:
         reasons.append({"code": "filler_ignored", "tracks": longest.track_count, "filler": longest.filler_count})
+    return Choice(_first(leaders, countries, reasons), reasons)
+
+
+def _standard(
+    candidates: list[Candidate], countries: tuple[str, ...] | list[str], reasons: list[dict[str, Any]]
+) -> Choice:
+    """The standard edition among the album's own releases."""
+    if len(candidates) == 1:
+        reasons.append({"code": "only_candidate"})
+        return Choice(candidates[0], reasons)
+    plain = [release for release in candidates if not release.expanded]
+    if plain and len(plain) < len(candidates):
+        reasons.append({"code": "expanded_left_out", "left_out": len(candidates) - len(plain)})
+        candidates = plain
+    usual = _usual_count(candidates)
+    leaders = [release for release in candidates if release.music_count == usual]
+    reasons.append({"code": "standard_edition", "tracks": usual, "media": min(r.media_count for r in leaders)})
+    return Choice(_first(leaders, countries, reasons), reasons)
+
+
+def _first(
+    leaders: list[Candidate], countries: tuple[str, ...] | list[str], reasons: list[dict[str, Any]]
+) -> Candidate:
+    """The first of releases with the same number of songs: format, country, date, id."""
     if len(leaders) > 1:
         # The same songs with and without bonus tracks of another version: the one without, or the album would wait
         # for its instrumentals for good.
@@ -223,5 +281,4 @@ def choose(releases: list[Candidate], countries: tuple[str, ...] | list[str]) ->
         if len(by_date) < len(leaders):
             reasons.append({"code": "earliest", "date": by_date[0].date})
         leaders = by_date
-    leaders.sort(key=lambda release: (release.mbid, str(release.id)))
-    return Choice(leaders[0], reasons)
+    return min(leaders, key=lambda release: (release.mbid, str(release.id)))

@@ -95,7 +95,7 @@ class ProblemOut(BaseModel):
     )
     actions: list[str] = Field(
         description="What may be done, the likeliest first: retry, remove, remove_and_search, clear, search, "
-        "confirm_mapping, finish, assign, take_back. Anything else answers 409 `action_not_allowed`."
+        "confirm_mapping, finish, assign, take_back, take_release. Anything else answers 409 `action_not_allowed`."
     )
     automatic: list[str] = Field(
         description="Of those, what an automatic may do without a human. Empty: only a human decides."
@@ -632,6 +632,21 @@ async def confirm_mapping(download_id: int, key: OperateKey) -> ActOut:
 )
 async def finish(download_id: int, key: OperateKey) -> ActOut:
     await v1_downloads.act(download_id, "finish", key.name)
+    return await asyncio.to_thread(_after, download_id)
+
+
+@router.post(
+    "/downloads/{download_id}/take-release",
+    response_model=ActOut,
+    summary="Take the release an album download fits as the target",
+    description=(
+        "For album_fits_other_release: the release in `params` becomes the album's target and the download counts as "
+        "filed. Keeping the target is `finish`. Since 24.12.2026."
+    ),
+    responses=v1_error_responses(*_ACT_ERRORS, (409, "download_not_assignable"), (409, "download_busy")),
+)
+async def take_release(download_id: int, key: OperateKey) -> ActOut:
+    await v1_downloads.act(download_id, "take_release", key.name)
     return await asyncio.to_thread(_after, download_id)
 
 

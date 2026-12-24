@@ -39,6 +39,7 @@ from .. import delay as delay_rules
 from .. import indexers, schreibweisen
 from .. import tags as tag_store
 from ..music import album_quality, hit_matching, store
+from ..music import target as target_rule
 from ..releases import decision as movie_decision
 from ..releases import music_decision as md
 from ..releases import music_qualities as mq
@@ -98,6 +99,9 @@ class TargetInfo:
     #: The length of every track together; None while a track has no length or the tracks are not loaded.
     length_ms: int | None
     year: int | None
+    #: The length a whole album has at least: the standard edition's when that is shorter than the target's, else the
+    #: target's. Issue #29: against a target of 36 tracks a good MP3 release of the 12-track album was "too small".
+    least_ms: int | None = None
 
 
 @dataclass(frozen=True)
@@ -137,25 +141,41 @@ def _year(date: str | None) -> int | None:
     return int(date[:4]) if date and len(date) >= 4 and date[:4].isdigit() else None
 
 
+def _length(db: OrmSession, release: Release) -> int | None:
+    """The length of a release; None while a track has none or the tracks are not loaded."""
+    if not release.tracks_loaded:
+        return None
+    count, total, known = db.execute(
+        select(
+            func.count(ReleaseTrack.id), func.sum(ReleaseTrack.length_ms), func.count(ReleaseTrack.length_ms)
+        ).where(ReleaseTrack.release_id == release.id)
+    ).one()
+    return int(total) if count and known == count and total else None
+
+
+def _least_length(db: OrmSession, release: Release, length: int | None) -> int | None:
+    if length is None:
+        return None
+    # The countries only break ties between releases with the same songs.
+    chosen = target_rule.choose(store.candidates_of(db, release.title_id), (), target_rule.STANDARD).chosen
+    if chosen is None or chosen.id == release.id or chosen.track_count >= release.track_count:
+        return length
+    standard = db.get(Release, chosen.id)
+    return min(length, (_length(db, standard) if standard is not None else None) or length)
+
+
 def _target(db: OrmSession, release_id: int | None) -> TargetInfo | None:
     release = db.get(Release, release_id) if release_id is not None else None
     if release is None:
         return None
-    length: int | None = None
-    if release.tracks_loaded:
-        count, total, known = db.execute(
-            select(
-                func.count(ReleaseTrack.id), func.sum(ReleaseTrack.length_ms), func.count(ReleaseTrack.length_ms)
-            ).where(ReleaseTrack.release_id == release.id)
-        ).one()
-        if count and known == count and total:
-            length = int(total)
+    length = _length(db, release)
     return TargetInfo(
         name=release.name,
         track_count=release.track_count,
         media_count=release.media_count,
         length_ms=length,
         year=_year(release.date),
+        least_ms=_least_length(db, release, length),
     )
 
 
@@ -335,14 +355,17 @@ def _size_notes(
     """A rejection when the release is too small to be the whole album, and hints for sizes that do not fit."""
     if not size or target is None or not target.length_ms:
         return None, []
+    # Too small is measured against the shortest whole album, too large against the target.
+    least_ms = target.least_ms or target.length_ms
+    least_kbit = size * 8 / 1000 / (least_ms / 1000)
+    if least_kbit < FLOOR_KBIT:
+        floor = int(FLOOR_KBIT * 1000 / 8 * least_ms / 1000)
+        return {"code": "too_small_for_album", "minutes": round(least_ms / 60000), "minimum_bytes": floor}, []
     kbit = size * 8 / 1000 / (target.length_ms / 1000)
     minutes = round(target.length_ms / 60000)
-    if kbit < FLOOR_KBIT:
-        floor = int(FLOOR_KBIT * 1000 / 8 * target.length_ms / 1000)
-        return {"code": "too_small_for_album", "minutes": minutes, "minimum_bytes": floor}, []
     notes: list[dict[str, Any]] = []
-    if step in STEP_FLOOR_KBIT and kbit < STEP_FLOOR_KBIT[step]:
-        notes.append({"code": "small_for_step", "step": step, "kbit": round(kbit)})
+    if step in STEP_FLOOR_KBIT and least_kbit < STEP_FLOOR_KBIT[step]:
+        notes.append({"code": "small_for_step", "step": step, "kbit": round(least_kbit)})
     if kbit > CEILING_KBIT:
         notes.append({"code": "large_for_album", "minutes": minutes})
     return None, notes

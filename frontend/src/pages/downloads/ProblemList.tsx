@@ -146,7 +146,7 @@ function ProblemCard({ download, urgent, onChanged }: { download: Download; urge
     try {
       if (take) await downloadsApi.takeAlbumRelease(download.id)
       else await downloadsApi.finish(download.id)
-      onChanged(t(take ? 'downloads.problems.releaseTaken' : 'downloads.problems.keptSearching'))
+      onChanged(t(take ? 'downloads.problems.releaseTaken' : 'downloads.problems.keptTarget'))
     } catch (error) {
       setProblem(error)
     } finally {
@@ -212,10 +212,10 @@ function ProblemCard({ download, urgent, onChanged }: { download: Download; urge
         {t('downloads.actions.takeRelease')}
       </Button>
     ),
-    keepSearching: (
-      <Button variant="ghost" size="sm" onClick={() => void answerFit(false)} loading={answering === 'keep'} disabled={answering !== null} aria-label={t('downloads.actions.keepSearchingLabel', { title })}>
-        {answering !== 'keep' && <Symbol name="search" />}
-        {t('downloads.actions.keepSearching')}
+    keepTarget: (
+      <Button variant="ghost" size="sm" onClick={() => void answerFit(false)} loading={answering === 'keep'} disabled={answering !== null} aria-label={t('downloads.actions.keepTargetLabel', { title })}>
+        {answering !== 'keep' && <Symbol name="check" />}
+        {t('downloads.actions.keepTarget')}
       </Button>
     ),
     remove: removeButton,

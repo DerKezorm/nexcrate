@@ -695,6 +695,26 @@ def _add_about(db: OrmSession, title_id: int, item: dict[str, Any]) -> None:
     }
 
 
+def album_releases(db: OrmSession, title_id: int) -> list[dict[str, Any]]:
+    """The official releases of an album that may be its target, the earliest first."""
+    version = db.scalar(select(Version).where(Version.title_id == title_id).order_by(Version.id))
+    rows = db.scalars(select(Release).where(Release.title_id == title_id, Release.mb_gone_at.is_(None)))
+    return [
+        {
+            "ref": f"mbid:{row.mbid}",
+            "name": row.name or None,
+            "disambiguation": row.disambiguation or None,
+            "country": row.country,
+            "date": row.date,
+            "formats": list(row.formats or []),
+            "tracks": row.track_count or None,
+            "target": version is not None and version.target_release_id == row.id,
+        }
+        for row in sorted(rows, key=lambda row: (row.date or "9999", row.id))
+        if (row.status or "official") == "official"
+    ]
+
+
 def album_media(db: OrmSession, title_id: int) -> list[dict[str, Any]]:
     """The media of the album's target release with their tracks in MusicBrainz's numbers, and per track its file.
 

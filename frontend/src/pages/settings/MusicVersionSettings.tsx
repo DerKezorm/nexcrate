@@ -10,6 +10,7 @@ import { formatNumber } from '../../lib/format'
 import { MusicChecker } from '../checker/MusicChecker'
 import { MusicProfileCard } from '../profiles/MusicProfile'
 import { MusicGenres } from './MusicGenres'
+import { TargetEdition } from './TargetEdition'
 import { useVersions } from '../versions/useVersions'
 import { DelayRow } from '../versions/DelayRow'
 import { Tile, TileHeader } from './parts'
@@ -193,6 +194,7 @@ export function MusicVersionSettings() {
           <DelayRow version={versions[0]} onChanged={reload} />
         </Tile>
       )}
+      <TargetEdition />
       <CountryOrder />
       <WriteTagsSwitch />
       <MusicGenres />

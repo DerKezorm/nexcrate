@@ -38,6 +38,7 @@ logger = logging.getLogger("nexcrate.api_v1")
 #: What a program may ask for, as the addresses are named.
 ACTIONS = (
     "retry", "remove", "remove_and_search", "clear", "search", "confirm_mapping", "finish", "assign", "take_back",
+    "take_release",
 )  # fmt: skip
 
 #: English fallback texts per problem code; a program translates by code.
@@ -72,8 +73,8 @@ MESSAGES = {
     "album_single_file": "The album comes as one file with a cue sheet; it was refused and its release blocked.",
     "album_not_better": "The album's files are not better than those already there.",
     "album_tracks_missing": "Tracks of the album are missing from the download.",
-    "album_fits_other_release": "Every file is filed and fits another release completely than the target; the owner "
-    "takes it as the target or keeps searching.",
+    "album_fits_other_release": "Every file is filed and fits another release completely than the target: take that "
+    "release as the target, or keep the target.",
 }
 
 _SEARCH_AND_CLEAR = (("search", "clear"), ("search",))
@@ -123,8 +124,9 @@ def choice(code: str | None, state: str, values: dict[str, Any], scope: str | No
         "too_many_files": (("remove", "remove_and_search"), ()),
         "import_failed": ((*retry, *(("finish",) if series_or_album else ()), "remove"), ()),
         "album_tracks_missing": ((*retry, "finish", "remove"), ()),
-        # The files lie in place: keeping the target is "finish"; taking the release is the owner's, in the browser.
-        "album_fits_other_release": (("finish",), ()),
+        # The files lie in place: keeping the target is "finish". Until 24.12.2026 taking the release was only the
+        # owner's, in the browser (issue #29).
+        "album_fits_other_release": (("take_release", "finish"), ()),
         "files_unassigned": (("assign", "finish", "remove"), ()),
         "other_series_suspected": (("assign", "remove_and_search", "remove"), ()),
         "several_videos": (("assign", "remove"), ()),
@@ -338,8 +340,8 @@ def _raise(exc: actions.ActionError) -> Exception:
 
 
 async def act(download_id: int, action: str, key_name: str) -> None:
-    """``retry``, ``remove``, ``remove_and_search``, ``clear``, ``search``, ``confirm_mapping``, ``finish`` or
-    ``take_back``."""
+    """``retry``, ``remove``, ``remove_and_search``, ``clear``, ``search``, ``confirm_mapping``, ``finish``,
+    ``take_back`` or ``take_release``."""
     found = await asyncio.to_thread(allowed, download_id, action)
     try:
         if action == "retry":
@@ -362,6 +364,8 @@ async def act(download_id: int, action: str, key_name: str) -> None:
             await asyncio.to_thread(actions.confirm_mapping, download_id)
         elif action == "finish":
             await asyncio.to_thread(assigning.finish, download_id)
+        elif action == "take_release":
+            await asyncio.to_thread(album_assigning.take_release, download_id)
         elif action == "take_back":
             await actions.take_back(download_id)
     except actions.ActionError as exc:

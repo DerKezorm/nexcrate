@@ -3051,6 +3051,16 @@ export type TargetIn = { release_id: number | null }
 /** `GET`/`PUT /api/music/settings/musicbrainz`. */
 export type WatchOut = { title_id: number; version_id: number | null; monitored: boolean; state: VersionState | null }
 export type CountriesOut = { countries: string[] | null; default: string[] }
+/** Seit 24.12.2026: welche Ausgabe eines Albums das Ziel ist, und ob ein vollstaendiges Album fertig ist. */
+export type TargetSettings = {
+  edition: 'standard' | 'most_tracks'
+  keep_owned: boolean
+  applying: boolean
+  last: { at: string; moved: number; failed: number; answered: number } | null
+}
+
+export type TargetSettingsChange = { edition?: TargetSettings['edition']; keep_owned?: boolean }
+
 export type MusicBrainzState = { enabled: boolean; covers_enabled: boolean; last_ok_at: string | null; last_error_code: string | null }
 
 export type MusicBrainzIn = { enabled?: boolean; covers_enabled?: boolean }

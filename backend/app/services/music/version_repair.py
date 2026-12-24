@@ -60,7 +60,7 @@ from ...models import (
 )
 from .. import logs
 from ..releases.music_parser import parse_album
-from . import file_matching, hit_matching, store, tag_writing, target, versions
+from . import editions, file_matching, hit_matching, store, tag_writing, target, versions
 
 logger = logging.getLogger("nexcrate.music")
 
@@ -249,7 +249,7 @@ def _target(album: _Album, finding: Finding, db: OrmSession) -> None:
     else:
         definition = db.get(VersionDefinition, version.version_definition_id)
         countries = store.countries_of(db, definition, store.account_language(db))
-        choice = target.choose(store.candidates_of(db, album.title.id), countries)
+        choice = target.choose(store.candidates_of(db, album.title.id), countries, editions.edition(db))
         chosen = choice.chosen.id if choice.chosen is not None and not album.other(choice.chosen.id) else None
     if chosen is None and owner:
         # The rule takes no release (none official, say): the album's own release closest in size to the files.

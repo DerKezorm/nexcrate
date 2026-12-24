@@ -118,6 +118,24 @@ def of_release(release_name: str | None, album_title: str | None) -> frozenset[s
     return frozenset(found)
 
 
+#: Words of a release's name or note that say it holds more than the album. Measured on 5,634 albums (24.12.2026).
+#: ⚠️ Not "edition" and not "exclusive": they mostly name another colour of the same record.
+_EXPANDED = frozenset(
+    {
+        "deluxe", "expanded", "extended", "anniversary", "jubilaum", "jubilaums", "bonus", "special", "collector",
+        "collectors", "limited", "ultimate", "legacy", "platinum", "premium", "luxury", "fan", "box", "boxset",
+    }
+)  # fmt: skip
+
+
+def is_expanded(release_name: str | None, disambiguation: str | None, album_title: str | None) -> bool:
+    """Whether a release calls itself more than the standard edition, in its name or in MusicBrainz's note. A word of
+    the album's own title says nothing, and a release that calls itself standard is standard."""
+    own = set(_WORD.findall(_folded(album_title or "")))
+    words = set(_WORD.findall(_folded(f"{release_name or ''} {disambiguation or ''}"))) - own
+    return "standard" not in words and bool(words & _EXPANDED)
+
+
 def differs(one: Iterable[str], other: Iterable[str], allowed: Iterable[str] = ()) -> frozenset[str]:
     """The marks only one side has, without those the album expects: empty when both are the same version."""
     return frozenset((set(one) ^ set(other)) - set(allowed))

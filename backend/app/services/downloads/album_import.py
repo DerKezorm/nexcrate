@@ -1702,13 +1702,14 @@ def _short_of_target(version: Version, of_release: int) -> int:
 
 def _fit_of_target(db: OrmSession, context: Context, version: Version) -> target_follow.Fit | None:
     """A release the album's files fit completely while the target is not: a target the rule chose goes there when
-    nothing is lost (returns None), else the owner is asked (returns the fit). Found on 17.11.2026 with files open
-    too: a release the target lacks a song of, the files of the release they came from fit."""
+    nothing is lost or the owner keeps what is complete (returns None), else the owner is asked (returns the fit).
+    Found on 17.11.2026 with files open too: a release the target lacks a song of, the files of the release they
+    came from fit."""
     title = db.get(Title, context.title_id)
     if title is None:
         return None
     fit = target_follow.fit_of(db, title, version, music_store.account_language(db))
-    if fit is None or not fit.automatic:
+    if fit is None or not target_follow.moves(db, version, fit):
         return fit
     target_follow.follow(db, title, version, fit, moment=store.now())
     logger.info(

@@ -31,6 +31,7 @@ from ..services.automatic import planning
 from ..services.music import (
     album_read,
     credits,
+    editions,
     fingerprint,
     genres,
     kinds,
@@ -40,6 +41,7 @@ from ..services.music import (
     store,
     tag_writing,
     target,
+    target_change,
 )
 from ..services.music import musicbrainz as mb
 from ..services.schreibweisen import nfc, query_keys
@@ -265,6 +267,31 @@ class CountriesOut(BaseModel):
 
 class CountriesIn(BaseModel):
     countries: list[str] | None = Field(default=None, max_length=12)
+
+
+class TargetChangeOut(BaseModel):
+    at: str
+    moved: int = Field(description="Albums with files whose target moved.")
+    failed: int
+    answered: int = Field(description="Downloads that waited with album_fits_other_release and are filed now.")
+
+
+class TargetSettingsOut(BaseModel):
+    edition: str = Field(
+        description="standard: releases that call themselves deluxe, expanded, limited or a box are left out, then "
+        "the usual number of tracks wins. most_tracks: the most tracks win, a box does not."
+    )
+    keep_owned: bool = Field(
+        description="An album whose files fit a release completely is done with it; off, the download asks when the "
+        "target has more songs."
+    )
+    applying: bool = Field(description="The albums there are still follow the last change.")
+    last: TargetChangeOut | None
+
+
+class TargetSettingsIn(BaseModel):
+    edition: Literal["standard", "most_tracks"] | None = None
+    keep_owned: bool | None = None
 
 
 class MusicBrainzState(BaseModel):
@@ -1536,6 +1563,45 @@ def change_countries(db: DbSession, payload: CountriesIn) -> CountriesOut:
     db.commit()
     logger.info("Music: country order %s", "set" if codes else "back to the default")
     return _countries_out(db)
+
+
+def _target_settings(db: OrmSession) -> TargetSettingsOut:
+    return TargetSettingsOut.model_validate(
+        {"edition": editions.edition(db), "keep_owned": editions.keep_owned(db), **target_change.status(db)}
+    )
+
+
+@router.get(
+    "/settings/target",
+    response_model=TargetSettingsOut,
+    summary="Read which edition of an album is the target",
+    description="The preferred edition, and whether a complete album is done whatever its target has.",
+)
+def read_target_settings(db: DbSession) -> TargetSettingsOut:
+    return _target_settings(db)
+
+
+@router.put(
+    "/settings/target",
+    response_model=TargetSettingsOut,
+    summary="Change which edition of an album is the target",
+    description=(
+        "Only the given fields change. The albums there are follow in the background, `applying` says so: albums "
+        "without files take the rule's new choice, incomplete ones go to a smaller release when that is now the "
+        "target or their files fit it completely, and downloads that asked about it are filed. No album becomes "
+        "incomplete by it, and targets the owner chose stay."
+    ),
+    responses=error_responses((422, "invalid_input")),
+)
+def change_target_settings(db: DbSession, payload: TargetSettingsIn) -> TargetSettingsOut:
+    before = (editions.edition(db), editions.keep_owned(db))
+    after = (payload.edition or before[0], before[1] if payload.keep_owned is None else payload.keep_owned)
+    editions.store_choice(db, *after)
+    if after != before:
+        target_change.request(db)
+        logger.info("Music: preferred edition %s, keep what is complete %s", *after)
+    db.commit()
+    return _target_settings(db)
 
 
 @router.get(

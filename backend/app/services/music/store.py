@@ -44,7 +44,7 @@ from ...models import (
 )
 from ...models.music import VARIOUS_ARTISTS_MBID
 from .. import schreibweisen
-from . import kinds, same_song, target, versions
+from . import editions, kinds, same_song, target, versions
 from .musicbrainz import ArtistData, ReleaseData, ReleaseGroupData
 
 logger = logging.getLogger("nexcrate.music")
@@ -95,6 +95,8 @@ def ensure_definition(db: OrmSession, language: str) -> VersionDefinition:
         auto_add=False,
         created_at=now(),
     )
+    # Before the row: from here on "nothing stored" means a music library from before the settings came.
+    editions.settle_new(db)
     db.add(row)
     db.flush()
     logger.info("Music definition %d created: %s", row.id, row.label)
@@ -917,6 +919,7 @@ def candidates_of(db: OrmSession, title_id: int) -> list[target.Candidate]:
             filler_count=filler.get(row.id, 0),
             other_versions=versions.of_release(row.name, album_title) - expected,
             version_count=other_tracks.get(row.id, 0),
+            expanded=versions.is_expanded(row.name, row.disambiguation, album_title),
         )
         for row in rows
     ]
@@ -932,15 +935,19 @@ def refresh_target(db: OrmSession, title: Title, version: Version, *, moment: da
     suggestion; the owner's choice stays. Writes ``target_changed`` when the target moved."""
     definition_row = db.get(VersionDefinition, version.version_definition_id)
     candidates = candidates_of(db, title.id)
-    choice = target.choose(candidates, countries_of(db, definition_row, language))
+    edition = editions.edition(db)
+    choice = target.choose(candidates, countries_of(db, definition_row, language), edition)
     chosen_id = choice.chosen.id if choice.chosen is not None else None
     present = db.scalar(select(func.count(TrackFile.id)).where(TrackFile.version_id == version.id)) or 0
     frozen = version.target_set_by == "owner" or (present > 0 and version.target_release_id is not None)
     if frozen and version.target_set_by == "rule":
         _back_to_the_files_version(db, title, version, candidates, definition_row, moment)
     if frozen:
-        version.target_suggestion_id = chosen_id if chosen_id and chosen_id != version.target_release_id else None
         _count_tracks(db, version)
+        # A complete album needs no smaller release than the one it has.
+        settled = edition == target.STANDARD and version.has_file and not incomplete(version)
+        other = chosen_id if chosen_id and chosen_id != version.target_release_id else None
+        version.target_suggestion_id = None if settled else other
         version.updated_at = moment
         db.flush()
         return choice
@@ -965,6 +972,34 @@ def refresh_target(db: OrmSession, title: Title, version: Version, *, moment: da
     version.updated_at = moment
     db.flush()
     return choice
+
+
+def move_target(
+    db: OrmSession,
+    title: Title,
+    version: Version,
+    release_id: int,
+    reasons: list[dict[str, Any]],
+    *,
+    moment: datetime,
+) -> None:
+    """The rule's target of an album goes to another release, files or not, with the history entry and the count."""
+    old = db.get(Release, version.target_release_id) if version.target_release_id is not None else None
+    version.target_release_id = release_id
+    version.target_set_by = "rule"
+    version.target_reason = {"codes": reasons}
+    version.target_suggestion_id = None
+    _history(
+        db,
+        title.id,
+        version.id,
+        db.get(VersionDefinition, version.version_definition_id),
+        "target_changed",
+        moment,
+        f"{_release_text(old)} > {_release_text(db.get(Release, release_id))}",
+    )
+    _count_tracks(db, version)
+    version.updated_at = moment
 
 
 #: ``db.info`` key: album versions whose target moved by the rule while files lie there.

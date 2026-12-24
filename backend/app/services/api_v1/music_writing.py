@@ -23,8 +23,8 @@ from sqlalchemy.orm import Session as OrmSession
 
 from ...db import SessionLocal
 from ...meldungen import error
-from ...models import Artist, Title, Version, utcnow
-from .. import recycle_bin
+from ...models import Artist, Release, Title, Version, utcnow
+from .. import companions_album, recycle_bin
 from ..automatic import clock as automatic_clock
 from ..automatic import planning as automatic_planning
 from ..downloads import store as download_store
@@ -33,7 +33,7 @@ from ..music import musicbrainz as mb
 from ..music import namesakes as music_namesakes
 from ..music import store as music_store
 from ..search import jobs as search_jobs
-from . import titles, writing
+from . import refs, titles, writing
 
 logger = logging.getLogger("nexcrate.api_v1")
 
@@ -123,6 +123,36 @@ def _apply_existing(artist_id: int, scope: ArtistScope, origin: str | None, call
         # The albums are planned again right after, in parts (``request_artist``): not here, under the write lock.
         db.commit()
         return watched
+
+
+def set_target(ref: str, release_ref: str | None, caller: writing.Caller) -> dict[str, Any]:
+    """The target release of an album through a key, as the owner chooses it on the album page: the rule never changes
+    it afterwards. None hands the choice back to the rule."""
+    with SessionLocal() as db:
+        title = writing.title_of(db, "album", ref)
+        version = music_store.album_version(db, title.id)
+        if version is None:
+            raise error("version_not_found", "The album is not watched, so it has no target.", 404)
+        if version.source_id is not None:
+            raise error("version_fed_by_source", "A Lidarr connection feeds this album.", 409)
+        release = None
+        if release_ref is not None:
+            try:
+                wanted = refs.parse("album", release_ref).value
+            except refs.RefError:
+                raise error("ref_invalid", "A release looks like mbid:<id>.", 422) from None
+            release = db.scalar(select(Release).where(Release.title_id == title.id, Release.mbid == wanted))
+            if release is None or (release.status or "official") != "official":
+                raise error("release_not_of_album", "The album has no such official release.", 422, release=release_ref)
+        music_store.set_owner_target(
+            db, title, version, release, moment=utcnow(), language=music_store.account_language(db)
+        )
+        db.commit()
+        title_id, version_id, filed = title.id, version.id, bool(version.relative_path)
+    if filed:
+        companions_album.write_version(version_id)
+    logger.info("Album %d: target %s through key %d", title_id, "chosen" if release_ref else "by rule", caller.key_id)
+    return writing._detail(title_id)
 
 
 def _wish(db: OrmSession, artist: Artist) -> str:

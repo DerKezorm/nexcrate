@@ -28,6 +28,8 @@ import type {
   ReleaseDetail,
   TargetIn,
   TargetOut,
+  TargetSettings,
+  TargetSettingsChange,
   WatchOut,
 } from './types'
 
@@ -74,6 +76,8 @@ export const musicApi = {
   setWatch: (titleId: number, monitored: boolean) => api.patch<WatchOut>(`/music/albums/${titleId}/watch`, { monitored }),
   countries: (signal?: AbortSignal) => api.get<CountriesOut>('/music/settings/countries', { signal }),
   changeCountries: (countries: string[] | null) => api.put<CountriesOut>('/music/settings/countries', { countries }),
+  targetSettings: (signal?: AbortSignal) => api.get<TargetSettings>('/music/settings/target', { signal }),
+  changeTargetSettings: (body: TargetSettingsChange) => api.put<TargetSettings>('/music/settings/target', body),
   settings: () => api.get<MusicBrainzState>('/music/settings/musicbrainz'),
   /** Musik M2: das eine Profil der Musik-Fassung. 404 `not_found`, solange es keines gibt. */
   profile: (signal?: AbortSignal) => api.get<MusicProfile>('/music/profile', { signal }),

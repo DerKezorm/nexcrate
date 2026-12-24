@@ -41,9 +41,11 @@ export function targetReasonSentence(t: TFunction, reason: TargetReason | null, 
   const brake = byCode.get('media_brake')
   const most = byCode.get('most_tracks')
   const only = byCode.get('only_candidate')
+  const standard = byCode.get('standard_edition')
 
   let base: string
   if (most) base = brake ? t('title.album.target.reason.mostTracksNoBox') : t('title.album.target.reason.mostTracks')
+  else if (standard) base = t('title.album.target.reason.standardEdition')
   else if (only) base = t('title.album.target.reason.onlyCandidate')
   else base = t('title.album.target.reason.rule')
 
@@ -56,6 +58,9 @@ export function targetReasonSentence(t: TFunction, reason: TargetReason | null, 
   // Seit 16.11.2026: Ausgaben einer anderen Fassung (Instrumentals, live) zaehlen nicht mit
   const other = byCode.get('other_version')
   if (other) parts.push(t('title.album.target.reason.otherVersionClause', { count: Number(other.left_out), value: formatNumber(Number(other.left_out), language) }))
+  // Seit 24.12.2026: Ausgaben, die sich selbst Deluxe, Expanded oder Box nennen
+  const expanded = byCode.get('expanded_left_out')
+  if (expanded) parts.push(t('title.album.target.reason.expandedClause', { count: Number(expanded.left_out), value: formatNumber(Number(expanded.left_out), language) }))
   const filler = byCode.get('filler_ignored')
   if (filler) parts.push(t('title.album.target.reason.fillerClause', { tracks: Number(filler.tracks), filler: Number(filler.filler) }))
   const format = byCode.get('format')
