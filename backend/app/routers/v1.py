@@ -564,6 +564,7 @@ def _title_id(db: DbSession, kind: str, raw: str) -> int:
 )
 def list_titles(
     db: DbSession,
+    key: Annotated[ApiKey, Depends(require_api_key)],
     after: Annotated[int, Query(ge=0, description="The `next_after` of the last answer; 0 for everything.")] = 0,
     kind: Annotated[str | None, Query(max_length=16)] = None,
     limit: Annotated[int, Query(ge=1, le=changes.PAGE_MAX)] = changes.PAGE_DEFAULT,
@@ -571,7 +572,7 @@ def list_titles(
     if kind is not None and kind not in api_v1.KINDS:
         raise error("kind_unsupported", f"This nexcrate does not answer for the kind {kind}.", 422, kind=kind)
     try:
-        found = changes.since(db, after, kind, limit)
+        found = changes.since(db, after, kind, limit, key.id)
     except changes.MarkerTooOld:
         raise error("marker_too_old", "This number is too old; fetch the library again from 0.", 410) from None
     return TitlesOut.model_validate(found)

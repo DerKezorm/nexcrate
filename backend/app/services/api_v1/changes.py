@@ -22,7 +22,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import threading
 import time
+from collections import OrderedDict
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -56,12 +58,58 @@ SETTING_SEQ = "api_change_seq"
 #: The highest number of a gravestone that was cleared away: a marker below it may have missed a removal.
 SETTING_FLOOR = "api_change_floor"
 
+#: How long the next page of a full read may take, and how many page ends are remembered at once (``_FullReads``).
+FULL_READ_SECONDS = 3600.0
+FULL_READ_MAX = 5000
+
 _not_before = 0.0
+
+
+class _FullReads:
+    """Where the pages of running full reads ended.
+
+    ⚠️ A number below the floor can mean two things. It is the marker of a program that was away for long and may have
+    missed a removal, or the next page of a full read that began a moment ago: a title nothing happened to keeps its
+    number for years, so most of a library lies below the floor once the first gravestone was cleared away. Until
+    1.11.0 both got ``marker_too_old``, and a library of more than one page could not be read any more.
+
+    The second one misses nothing: what is removed while it reads gets a gravestone with a higher number than any the
+    program was given. So exactly the numbers a full read handed out are let through, per key and kind, for a while.
+
+    In memory on purpose: nexcrate runs as one process (``--workers 1``). After a restart in the middle of a read the
+    program gets ``marker_too_old`` once, starts over at 0 and gets through.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        #: (key, kind, number) and when it runs out; the oldest first, as every entry lives equally long.
+        self._ends: OrderedDict[tuple[int, str | None, int], float] = OrderedDict()
+
+    def remember(self, reader: int, kind: str | None, number: int) -> None:
+        now = time.monotonic()
+        entry = (reader, kind, number)
+        with self._lock:
+            self._ends[entry] = now + FULL_READ_SECONDS
+            self._ends.move_to_end(entry)
+            while self._ends and (len(self._ends) > FULL_READ_MAX or next(iter(self._ends.values())) <= now):
+                self._ends.popitem(last=False)
+
+    def knows(self, reader: int, kind: str | None, number: int) -> bool:
+        with self._lock:
+            return self._ends.get((reader, kind, number), 0.0) > time.monotonic()
+
+    def clear(self) -> None:
+        with self._lock:
+            self._ends.clear()
+
+
+_full_reads = _FullReads()
 
 
 def reset() -> None:
     global _not_before
     _not_before = 0.0
+    _full_reads.clear()
 
 
 def fingerprint(item: dict[str, Any]) -> str:
@@ -180,14 +228,18 @@ class MarkerTooOld(Exception):
     """The marker lies below a removal that was cleared away; the program has to start over at 0."""
 
 
-def since(db: OrmSession, after: int, kind: str | None, limit: int) -> dict[str, Any]:
+def since(db: OrmSession, after: int, kind: str | None, limit: int, reader: int) -> dict[str, Any]:
     """What changed after a number, oldest change first: titles as listed, and what went away.
 
     ``next_after`` is the number to ask with next; ``more`` says whether to ask again at once. ``after=0`` is the
-    whole library. Raises ``MarkerTooOld``.
+    whole library, and ``reader`` (the row number of the key) tells its next pages from an old marker. Raises
+    ``MarkerTooOld``.
     """
-    if 0 < after < _number(db, SETTING_FLOOR):
+    full = after == 0 or _full_reads.knows(reader, kind, after)
+    if not full and after < _number(db, SETTING_FLOOR):
         raise MarkerTooOld
+    # Before the rows: whatever carries a number up to this one is among them then.
+    latest = _number(db, SETTING_SEQ)
     size = max(1, min(limit, PAGE_MAX))
     conditions = [TitleChange.seq > after]
     if kind:
@@ -210,10 +262,19 @@ def since(db: OrmSession, after: int, kind: str | None, limit: int) -> dict[str,
             # Gone since the last look; the next look gives it its gravestone.
             continue
         changed.append({"seq": row.seq, **item})
+    next_after = rows[-1].seq if rows else after
+    if rows:
+        latest = max(latest, next_after)
+    if not more:
+        # ⚠️ Not the number of the last row: the last change of a kind can lie below the floor, and a program that has
+        # just read everything would get ``marker_too_old`` with its next question, again and again.
+        next_after = max(next_after, latest)
+    elif full:
+        _full_reads.remember(reader, kind, next_after)
     return {
         "items": changed,
         "removed": removed,
-        "next_after": rows[-1].seq if rows else after,
+        "next_after": next_after,
         "more": more,
-        "latest": _number(db, SETTING_SEQ),
+        "latest": latest,
     }
