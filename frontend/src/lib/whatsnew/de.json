@@ -1089,6 +1089,26 @@
         "nexcrate startet wieder mit streng beschränkten Container-Rechten (cap_drop: ALL).",
         "Die Datenbank ändert sich nicht."
       ]
+    },
+    "1.11.1": {
+      "lead": "Programme wie nexview können eine große Bibliothek wieder vollständig über die API lesen.",
+      "sections": [
+        {
+          "title": "Bibliothek vollständig lesen",
+          "body": "Lag die Entfernung eines Titels mehr als 90 Tage zurück, brach das Lesen der Bibliothek nach der ersten Seite mit der Meldung „marker_too_old“ ab. Bei mehr Titeln, als auf eine Seite passen, bekam ein Programm sie nie ganz, und nexview zeigte nach einem Neustart keine Filme mehr. Jetzt kommen alle Seiten an.",
+          "where": "Einstellungen › System › API-Schlüssel"
+        },
+        {
+          "title": "Nur noch Änderungen abholen",
+          "body": "Las ein Programm nur eine Art, etwa nur Filme, konnte es aus demselben Grund bei jeder Abfrage von vorn beginnen müssen. Jetzt holt es nach dem ersten Lesen nur noch, was sich geändert hat.",
+          "where": "Einstellungen › System › API-Schlüssel"
+        }
+      ],
+      "smallTitle": "Außerdem",
+      "small": [
+        "An den Programmen musst du nichts ändern.",
+        "Die Datenbank ändert sich nicht."
+      ]
     }
   }
 }

@@ -1089,6 +1089,26 @@
         "nexcrate starts again with tightly restricted container rights (cap_drop: ALL).",
         "The database does not change."
       ]
+    },
+    "1.11.1": {
+      "lead": "Programs such as nexview can read a large library completely through the API again.",
+      "sections": [
+        {
+          "title": "Read the whole library",
+          "body": "Once the removal of a title was more than 90 days ago, reading the library stopped after the first page with the message “marker_too_old”. With more titles than fit on one page a program never got all of them, and nexview showed no movies after a restart. Now every page arrives.",
+          "where": "Settings › System › API keys"
+        },
+        {
+          "title": "Fetch only what changed",
+          "body": "A program that reads only one kind, movies for example, could for the same reason have to start over with every question. Now it reads everything once and afterwards fetches only what changed.",
+          "where": "Settings › System › API keys"
+        }
+      ],
+      "smallTitle": "Also",
+      "small": [
+        "You do not have to change anything in the programs.",
+        "The database does not change."
+      ]
     }
   }
 }
