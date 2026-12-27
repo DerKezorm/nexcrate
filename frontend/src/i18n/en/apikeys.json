@@ -20,7 +20,7 @@
     },
     "operate": {
       "label": "Operate",
-      "hint": "Try stuck downloads again, remove them or have them searched again, confirm a path and assign files by hand."
+      "hint": "Try stuck downloads again, remove them, have them searched again or throw them away with what they filed, confirm a path and assign files by hand."
     }
   },
   "actions": {

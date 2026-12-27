@@ -345,7 +345,10 @@
       "search": "new search asked for",
       "confirm_mapping": "path of a download confirmed",
       "finish": "download finished with what was filed",
-      "assign": "files of a download assigned"
+      "assign": "files of a download assigned",
+      "take_back": "download taken back",
+      "take_release": "release of a download taken as the target",
+      "discard": "download thrown away with what it filed, release blocked, searched again"
     },
     "relocated": "{{version}}: moved by the rules to {{folder}}"
   },

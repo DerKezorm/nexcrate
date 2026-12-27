@@ -95,7 +95,8 @@ class ProblemOut(BaseModel):
     )
     actions: list[str] = Field(
         description="What may be done, the likeliest first: retry, remove, remove_and_search, clear, search, "
-        "confirm_mapping, finish, assign, take_back, take_release. Anything else answers 409 `action_not_allowed`."
+        "confirm_mapping, finish, assign, take_back, take_release, discard. Anything else answers 409 "
+        "`action_not_allowed`."
     )
     automatic: list[str] = Field(
         description="Of those, what an automatic may do without a human. Empty: only a human decides."
@@ -647,6 +648,23 @@ async def finish(download_id: int, key: OperateKey) -> ActOut:
 )
 async def take_release(download_id: int, key: OperateKey) -> ActOut:
     await v1_downloads.act(download_id, "take_release", key.name)
+    return await asyncio.to_thread(_after, download_id)
+
+
+@router.post(
+    "/downloads/{download_id}/discard",
+    response_model=ActOut,
+    summary="Throw an album download away with what it filed",
+    description=(
+        "For an album download with a problem: the files it filed leave the album again (what lay there before stays), "
+        "its release goes on the blocklist, the job leaves its client with its files, and another release is searched. "
+        "Different from `remove`, which keeps what was filed. It cannot be undone and is never in `automatic`: ask "
+        "first. Since 27.12.2026."
+    ),
+    responses=v1_error_responses(*_ACT_ERRORS, (409, "download_not_assignable"), (409, "download_busy")),
+)
+async def discard(download_id: int, key: OperateKey) -> ActOut:
+    await v1_downloads.act(download_id, "discard", key.name)
     return await asyncio.to_thread(_after, download_id)
 
 

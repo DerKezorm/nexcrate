@@ -24,7 +24,7 @@ function binDetail(detail: string | null): { count: number; name: string | null 
 }
 
 /** V3: die Aktionen, die ein Programm an einem Download ausfuehren kann (`operated`). */
-const OPERATED_ACTIONS = new Set(['retry', 'remove', 'remove_and_search', 'clear', 'search', 'confirm_mapping', 'finish', 'assign'])
+const OPERATED_ACTIONS = new Set(['retry', 'remove', 'remove_and_search', 'clear', 'search', 'confirm_mapping', 'finish', 'assign', 'take_back', 'take_release', 'discard'])
 
 /** V3: `operated` traegt die Aktion, nach einem Leerzeichen den Namen des Schluessels. */
 function operatedDetail(detail: string | null): { action: string; name: string } | null {
@@ -301,6 +301,12 @@ export function HistoryList({ entries }: { entries: HistoryEntry[] }) {
         return t('title.history.operatedAction.finish')
       case 'assign':
         return t('title.history.operatedAction.assign')
+      case 'take_back':
+        return t('title.history.operatedAction.take_back')
+      case 'take_release':
+        return t('title.history.operatedAction.take_release')
+      case 'discard':
+        return t('title.history.operatedAction.discard')
       default:
         return null
     }

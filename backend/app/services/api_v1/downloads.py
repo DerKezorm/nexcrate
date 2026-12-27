@@ -38,7 +38,7 @@ logger = logging.getLogger("nexcrate.api_v1")
 #: What a program may ask for, as the addresses are named.
 ACTIONS = (
     "retry", "remove", "remove_and_search", "clear", "search", "confirm_mapping", "finish", "assign", "take_back",
-    "take_release",
+    "take_release", "discard",
 )  # fmt: skip
 
 #: English fallback texts per problem code; a program translates by code.
@@ -80,6 +80,14 @@ MESSAGES = {
 _SEARCH_AND_CLEAR = (("search", "clear"), ("search",))
 _REPLACE = (("remove_and_search", "remove"), ("remove_and_search",))
 _REFUSED = (("remove", "search"), ("remove", "search"))
+
+
+#: The problems of an album download the interface offers "throw away and block" for (``problemActions.ts``). Not
+#: ``no_audio``: nothing was filed there, so ``remove_and_search`` does the same.
+_DISCARD = (
+    "files_unassigned", "album_not_better", "album_tracks_missing", "import_failed", "import_stalled",
+    "audio_unreadable", "album_fits_other_release",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -137,6 +145,9 @@ def choice(code: str | None, state: str, values: dict[str, Any], scope: str | No
             return Choice(("confirm_mapping", *retry, "remove"), ())
         return Choice((*retry, "remove"), ())
     found_actions, automatic = table.get(code, ((*retry, "remove"), ()))
+    if scope == "album" and state == "problem" and code in _DISCARD:
+        # It takes filed files out of the album again: only a human decides, so never in ``automatic``.
+        found_actions = (*found_actions, "discard")
     return Choice(found_actions, automatic)
 
 
@@ -341,7 +352,7 @@ def _raise(exc: actions.ActionError) -> Exception:
 
 async def act(download_id: int, action: str, key_name: str) -> None:
     """``retry``, ``remove``, ``remove_and_search``, ``clear``, ``search``, ``confirm_mapping``, ``finish``,
-    ``take_back`` or ``take_release``."""
+    ``take_back``, ``take_release`` or ``discard``."""
     found = await asyncio.to_thread(allowed, download_id, action)
     try:
         if action == "retry":
@@ -366,6 +377,8 @@ async def act(download_id: int, action: str, key_name: str) -> None:
             await asyncio.to_thread(assigning.finish, download_id)
         elif action == "take_release":
             await asyncio.to_thread(album_assigning.take_release, download_id)
+        elif action == "discard":
+            await asyncio.to_thread(album_assigning.throw_out, download_id)
         elif action == "take_back":
             await actions.take_back(download_id)
     except actions.ActionError as exc:

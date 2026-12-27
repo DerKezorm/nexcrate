@@ -20,7 +20,7 @@
     },
     "operate": {
       "label": "Bedienen",
-      "hint": "Hängende Downloads noch einmal versuchen, entfernen oder neu suchen lassen, einen Pfad bestätigen und Dateien von Hand zuordnen."
+      "hint": "Hängende Downloads noch einmal versuchen, entfernen, neu suchen lassen oder samt Abgelegtem verwerfen, einen Pfad bestätigen und Dateien von Hand zuordnen."
     }
   },
   "actions": {

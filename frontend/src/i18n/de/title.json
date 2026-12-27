@@ -345,7 +345,10 @@
       "search": "neue Suche angestoßen",
       "confirm_mapping": "Pfad eines Downloads bestätigt",
       "finish": "Download mit dem Abgelegten abgeschlossen",
-      "assign": "Dateien eines Downloads zugeordnet"
+      "assign": "Dateien eines Downloads zugeordnet",
+      "take_back": "Download zurückgeholt",
+      "take_release": "Ausgabe eines Downloads als Ziel genommen",
+      "discard": "Download samt Abgelegtem verworfen, Release gesperrt, neu gesucht"
     },
     "relocated": "{{version}}: nach den Regeln umgezogen nach {{folder}}"
   },
