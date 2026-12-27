@@ -1109,6 +1109,21 @@
         "An den Programmen musst du nichts ändern.",
         "Die Datenbank ändert sich nicht."
       ]
+    },
+    "1.12.0": {
+      "lead": "Ein Album-Download, der nicht passt, lässt sich jetzt auch aus der App komplett verwerfen.",
+      "sections": [
+        {
+          "title": "Komplett verwerfen und sperren über die API",
+          "body": "Bisher ging das nur im Browser. Jetzt können es auch die iPhone-App und andere Programme, deren API-Schlüssel Downloads bedienen darf: nexcrate nimmt heraus, was der Download im Album abgelegt hat, sperrt das Release, löscht den Auftrag samt Dateien und sucht ein anderes. Was vorher im Album lag, bleibt. Programmen nennt nexcrate es nie als etwas, das sie von selbst tun dürfen.",
+          "where": "Downloads › Probleme"
+        }
+      ],
+      "smallTitle": "Außerdem",
+      "small": [
+        "Der Verlauf eines Titels sagt jetzt in Worten, wenn ein Programm einen Download zurückgeholt, eine Ausgabe als Ziel genommen oder einen Download verworfen hat.",
+        "Die Datenbank ändert sich nicht."
+      ]
     }
   }
 }

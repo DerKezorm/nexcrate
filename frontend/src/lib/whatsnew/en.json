@@ -1109,6 +1109,21 @@
         "You do not have to change anything in the programs.",
         "The database does not change."
       ]
+    },
+    "1.12.0": {
+      "lead": "An album download that does not fit can now be thrown away completely from the app as well.",
+      "sections": [
+        {
+          "title": "Throw away and block through the API",
+          "body": "Until now this was only possible in the browser. Now the iPhone app can do it too, and other programs whose API key may operate downloads: nexcrate takes what the download filed out of the album again, blocks the release, deletes the job with its files and searches for another. What was in the album before stays. nexcrate never lists it for programs as something they may do by themselves.",
+          "where": "Downloads › Problems"
+        }
+      ],
+      "smallTitle": "Also",
+      "small": [
+        "The history of a title now says in words when a program took a download back, took a release as the target or threw a download away.",
+        "The database does not change."
+      ]
     }
   }
 }
