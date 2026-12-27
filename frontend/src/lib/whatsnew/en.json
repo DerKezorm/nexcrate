@@ -1124,6 +1124,27 @@
         "The history of a title now says in words when a program took a download back, took a release as the target or threw a download away.",
         "The database does not change."
       ]
+    },
+    "1.13.0": {
+      "lead": "nexcrate now sends notifications straight to the iPhone and iPad app. Each device chooses what arrives.",
+      "sections": [
+        {
+          "title": "Notifications in the app",
+          "body": "New in the library, a download that needs you, a full disk: the app tells you, even when it is closed. You switch it on in the app, where every kind has a switch of its own. A tap opens the title or the page it is about. This needs a version of the app that knows notifications.",
+          "where": "nexcrate app › Settings › Notifications"
+        },
+        {
+          "title": "Sealed all the way to the device",
+          "body": "Apple takes notifications only from the maker of the app, so they pass through push.nexapps.dev. nexcrate seals each one for exactly one device: neither that service nor Apple can read it. As long as no device has notifications switched on, nexcrate does not contact the service. NEXCRATE_PUSH_RELAY= (empty) switches it off altogether.",
+          "where": "docker-compose.yml › NEXCRATE_PUSH_RELAY"
+        }
+      ],
+      "smallTitle": "Also",
+      "small": [
+        "The ways you have set up, for example Gotify, ntfy or nexsift, stay as they are.",
+        "Revoking the API key of a device also ends its notifications.",
+        "The database does not change."
+      ]
     }
   }
 }

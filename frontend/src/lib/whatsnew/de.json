@@ -1124,6 +1124,27 @@
         "Der Verlauf eines Titels sagt jetzt in Worten, wenn ein Programm einen Download zurückgeholt, eine Ausgabe als Ziel genommen oder einen Download verworfen hat.",
         "Die Datenbank ändert sich nicht."
       ]
+    },
+    "1.13.0": {
+      "lead": "nexcrate schickt Mitteilungen jetzt direkt an die iPhone- und iPad-App. Was ankommt, wählt jedes Gerät für sich.",
+      "sections": [
+        {
+          "title": "Mitteilungen in der App",
+          "body": "Neu in der Bibliothek, ein Download, der dich braucht, eine volle Platte: Die App meldet es, auch wenn sie zu ist. Eingeschaltet wird das in der App, und dort steht jede Art mit einem eigenen Schalter. Ein Tipp öffnet den Titel oder die Seite, um die es geht. Dafür braucht es eine Version der App, die Mitteilungen kann.",
+          "where": "nexcrate-App › Einstellungen › Mitteilungen"
+        },
+        {
+          "title": "Verschlüsselt bis aufs Gerät",
+          "body": "Apple nimmt Mitteilungen nur vom Hersteller der App an, deshalb gehen sie über push.nexapps.dev. nexcrate versiegelt jede für genau ein Gerät: Weder dieser Dienst noch Apple können sie lesen. Solange kein Gerät Mitteilungen eingeschaltet hat, spricht nexcrate den Dienst nicht an. Mit NEXCRATE_PUSH_RELAY= (leer) ist er ganz aus.",
+          "where": "docker-compose.yml › NEXCRATE_PUSH_RELAY"
+        }
+      ],
+      "smallTitle": "Außerdem",
+      "small": [
+        "Deine bisherigen Wege, zum Beispiel Gotify, ntfy oder nexsift, bleiben, wie sie sind.",
+        "Wer den API-Schlüssel eines Geräts widerruft, nimmt ihm auch die Mitteilungen.",
+        "Die Datenbank ändert sich nicht."
+      ]
     }
   }
 }
