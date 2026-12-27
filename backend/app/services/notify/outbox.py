@@ -69,10 +69,15 @@ def active(db: OrmSession, target: NotificationTarget) -> bool:
 
 def mailboxes(db: OrmSession) -> list[NotificationTarget]:
     """The confirmed mailboxes that are on."""
+    from . import devices
+
     found = []
     for target in db.scalars(select(NotificationTarget).where(NotificationTarget.verified.is_(True))):
-        if is_leaf(target) and active(db, target):
-            found.append(target)
+        if not is_leaf(target) or not active(db, target):
+            continue
+        if target.channel == devices.CHANNEL and not (devices.available() and devices.owned(db, target)):
+            continue
+        found.append(target)
     return found
 
 
@@ -338,13 +343,38 @@ def announce_update(db: OrmSession) -> int:
 # --- Sending ------------------------------------------------------------------------------------------------------- #
 
 
-def notice_of(message: NotificationMessage) -> Notice:
+#: Events whose message leads to the title in the app; the others lead to a page or just open it.
+_ABOUT_A_TITLE = (
+    "download_imported",
+    "download_upgraded",
+    "download_failed",
+    "title_added",
+    "file_deleted",
+    "season_complete",
+    "request_made",
+)
+
+
+def place_of(db: OrmSession, message: NotificationMessage) -> dict[str, str] | None:
+    """Where a tap on the message leads in the app."""
+    if message.event_key == "problem_opened":
+        return {"place": "problems"}
+    if message.event_key == "download_started":
+        return {"place": "downloads"}
+    row = db.get(ApiEvent, message.event_seq) if message.event_seq is not None else None
+    if message.event_key in _ABOUT_A_TITLE and row is not None and row.kind and row.ref:
+        return {"place": "title", "kind": row.kind, "ref": row.ref}
+    return None
+
+
+def notice_of(message: NotificationMessage, place: dict[str, str] | None = None) -> Notice:
     return Notice(
         title=message.title,
         body=message.body,
         level=message.level,
         poster_url=message.poster_url,
         event=message.event_key,
+        place=place,
     )
 
 
@@ -357,6 +387,9 @@ def test_notice(language: str, code: str) -> Notice:
 
 async def send_one(message_id: int) -> NotificationMessage | None:
     """Send one message now and note the outcome."""
+    from . import devices
+    from .app import DeviceGone
+
     with database.SessionLocal() as db:
         message = db.get(NotificationMessage, message_id)
         target = db.get(NotificationTarget, message.target_id) if message is not None else None
@@ -364,11 +397,19 @@ async def send_one(message_id: int) -> NotificationMessage | None:
             return None
         kind = target.channel
         config = build(kind, values(db, target))
-        notice = notice_of(message)
+        notice = notice_of(message, place_of(db, message) if kind == "app" else None)
         target_id = target.id
     problem: ChannelError | None = None
     try:
         await send(kind, config, notice)
+    except DeviceGone:
+        with database.SessionLocal() as db:
+            gone = db.get(NotificationTarget, target_id)
+            if gone is not None:
+                devices.sign_off(db, gone)
+                db.commit()
+        logger.info("The device of target %d is gone; it signs up again when the app starts", target_id)
+        return None
     except ChannelError as exc:
         problem = exc
     now = utcnow()

@@ -20,6 +20,7 @@ from ..deps import DbSession
 from ..meldungen import error, error_responses
 from ..models import API_SCOPES, ApiKey, utcnow
 from ..services import api_keys
+from ..services.notify import devices
 
 logger = logging.getLogger("nexcrate.api_keys")
 
@@ -164,6 +165,7 @@ def revoke_key(key_id: int, db: DbSession) -> Response:
     row = db.get(ApiKey, key_id)
     if row is None:
         raise error("api_key_not_found", "This key does not exist, or not any more.", 404)
+    devices.forget_key(db, key_id)
     db.delete(row)
     db.commit()
     api_keys.forget(key_id)

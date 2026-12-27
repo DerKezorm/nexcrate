@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     #: The address people reach nexcrate at, sub path included (``https://example.com/nexcrate``), when the setting
     #: "Public address" is empty. Sign-in providers send the browser back there.
     public_url: str = ""
+    #: The relay that passes notifications to the nexcrate app on to Apple. Never asked before an app signs a device up;
+    #: what it passes on is encrypted for that device. Empty switches notifications to the app off.
+    push_relay: str = "https://push.nexapps.dev"
 
     _generated_key: str | None = PrivateAttr(default=None)
 
@@ -70,6 +73,11 @@ class Settings(BaseSettings):
         # A relative path means the project, not the directory the server happened to be
         # started from. Otherwise a start from backend/ silently creates a second, empty database.
         return value if value.is_absolute() else PROJECT_DIR / value
+
+    @field_validator("push_relay", mode="before")
+    @classmethod
+    def _push_relay(cls, value: Any) -> str:
+        return str(value or "").strip().rstrip("/")
 
     @field_validator("url_base", mode="before")
     @classmethod

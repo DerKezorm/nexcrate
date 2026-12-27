@@ -95,6 +95,7 @@ from .routers import v1_about as v1_about_router
 from .routers import v1_back as v1_back_router
 from .routers import v1_discover as v1_discover_router
 from .routers import v1_pairing as v1_pairing_router
+from .routers import v1_push as v1_push_router
 from .routers import v1_round as v1_round_router
 from .routers import v1_search as v1_search_router
 from .routers import v1_write as v1_write_router
@@ -278,6 +279,10 @@ ROUTERS: list[tuple[APIRouter, str | None]] = [
     (
         v1_about_router.router,
         "The contract for other programs: what a movie or series is about, with its cast; the scope read is enough.",
+    ),
+    (
+        v1_push_router.router,
+        "The contract for other programs: the app signs a device up for notifications; the scope read is enough.",
     ),
 ]
 

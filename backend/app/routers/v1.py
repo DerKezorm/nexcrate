@@ -35,6 +35,7 @@ from ..services.api_v1 import changes, refs, titles
 from ..services.api_v1 import events as v1_events
 from ..services.api_v1 import health as v1_health
 from ..services.api_v1 import versions as v1_versions
+from ..services.notify import devices
 from ..services.series import anime
 
 logger = logging.getLogger("nexcrate.api_v1")
@@ -117,6 +118,10 @@ class Capabilities(BaseModel):
         "`search: not_possible` with the note `anime_not_supported`, and `why` says `anime_not_supported`. Read a "
         "missing field as false.",
     )
+    push: bool = Field(
+        description="Whether the nexcrate app can sign a device up for notifications (`/api/v1/push`). Since 1.13.0; "
+        "read a missing field as false.",
+    )
 
 
 class UpdateOut(BaseModel):
@@ -191,6 +196,7 @@ def system(db: DbSession, key: Annotated[ApiKey, Depends(require_api_key)]) -> S
             kinds=kinds,
             wishes_search_at_once=True,
             anime=anime.SEARCHED,
+            push=devices.available(),
         ),
         web_url=web.web_url(db),
         links=dict(web.LINKS),

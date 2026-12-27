@@ -47,7 +47,7 @@ releases. Posters and covers in them are placeholder artwork.
   popular, acclaimed, classics. Movies only once they are out on digital or disc, filters for
   country, genre and language, and "not interested" hides a title for good.
 - **Calendar** with an iCal feed, **notifications** (ntfy, Gotify, Telegram, Discord, webhook,
-  Apprise, e-mail), **Plex, Jellyfin, Emby and Kodi** told about new files, **backups** with an
+  Apprise, e-mail, the nexcrate app), **Plex, Jellyfin, Emby and Kodi** told about new files, **backups** with an
   encrypted download.
 - **An API for other programs** (`/api/v1`) with keys, an event feed and webhooks.
 - **Bazarr and Lingarr** (beta) read nexcrate as Radarr and Sonarr, and the subtitles they write
@@ -231,6 +231,7 @@ All optional, see `.env.example` and `docker-compose.yml`.
 | `NEXCRATE_URL_BASE` | empty | Serve nexcrate under a sub path such as `/nexcrate`; `/api/health` also answers at the root |
 | `NEXCRATE_PASSWORD_LOGIN` | empty | `1` opens the sign-in with a password even when it was switched off for the providers |
 | `NEXCRATE_PUBLIC_URL` | empty | The address people reach nexcrate at, sub path included, when Settings › System › Sign-in names none; providers send the browser back there |
+| `NEXCRATE_PUSH_RELAY` | `https://push.nexapps.dev` | The relay that passes notifications to the nexcrate app on to Apple. Asked only once an app signed a device up; what it passes on is encrypted for that device. Empty switches notifications to the app off |
 | `FORWARDED_ALLOW_IPS` | empty (nobody) | The proxies nexcrate believes when they say `X-Forwarded-Proto: https` (comma separated addresses or networks, `*` for all); needed behind a reverse proxy that ends TLS, see Sign-in through authentik |
 
 ### Logs

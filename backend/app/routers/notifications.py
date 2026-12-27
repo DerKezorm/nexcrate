@@ -22,7 +22,7 @@ from ..db import SessionLocal
 from ..meldungen import error, error_responses, meldung
 from ..models import NotificationMessage, NotificationTarget, utcnow
 from ..services import notify
-from ..services.notify import outbox, targets, texts, verify
+from ..services.notify import devices, outbox, targets, texts, verify
 from ..services.notify.base import LEVELS, ChannelError
 from ..services.schreibweisen import nfc
 
@@ -366,7 +366,7 @@ def _save(
 ) -> int:
     with SessionLocal() as db:
         if target_id is None:
-            count = db.query(NotificationTarget).count()
+            count = db.query(NotificationTarget).filter(NotificationTarget.channel != devices.CHANNEL).count()
             if count >= TARGETS_MAX:
                 raise error("notify_too_many", f"At most {TARGETS_MAX} notification targets.", 409, limit=TARGETS_MAX)
             target = NotificationTarget(channel=kind, parent_id=payload.parent_id, created_at=utcnow())

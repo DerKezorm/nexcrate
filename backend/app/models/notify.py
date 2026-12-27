@@ -30,7 +30,8 @@ class NotificationTarget(Base):
     __table_args__ = ({"sqlite_autoincrement": True},)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    #: ntfy, gotify, telegram, discord, webhook, apprise or email.
+    #: ntfy, gotify, telegram, discord, webhook, apprise or email; app for a device of the nexcrate app, which is no
+    #: tile and uses the columns its own way (``services/notify/app.py``).
     channel: Mapped[str] = mapped_column(String(16), index=True)
     #: The instance above a topic, a bot above a chat, a mail server above an address; null on the upper level.
     parent_id: Mapped[int | None] = mapped_column(

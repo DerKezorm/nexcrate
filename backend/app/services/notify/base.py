@@ -50,6 +50,8 @@ class Notice:
     event: str | None = None
     #: The four digits of the test message. They stand in the title for a person; a webhook gets them as a value too.
     code: str | None = None
+    #: Where a tap in the app leads: ``place`` and what belongs to it. Only the app's channel reads it.
+    place: dict[str, str] | None = None
 
 
 def host_of(url: str) -> str:
