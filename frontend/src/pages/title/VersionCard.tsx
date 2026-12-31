@@ -189,6 +189,7 @@ export function VersionCard({
   readBusy = false,
   onReadFile,
   onDeleteFiles,
+  onChangeFolder,
 }: {
   version: TitleVersion
   automatic?: boolean
@@ -205,6 +206,8 @@ export function VersionCard({
   onReadFile?: (version: TitleVersion) => void
   /** /api/v1 V2: die Dateien dieser Fassung in den Papierkorb. Nur fuer eigene Fassungen mit Datei. */
   onDeleteFiles?: (version: TitleVersion) => void
+  /** Issue 30: den Ordner dieser Fassung von Hand waehlen. Bei einer Fassung aus Radarr oder Sonarr steht statt des Knopfes, warum nicht. */
+  onChangeFolder?: (version: TitleVersion) => void
 }) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
@@ -230,6 +233,14 @@ export function VersionCard({
   const canReadFile = onReadFile !== undefined && !series && !fromSource && location?.kind === 'file'
   // Loeschen geht nur bei eigenen Fassungen, die eine Datei haben; eine aus Radarr oder Sonarr loescht man dort.
   const canDelete = onDeleteFiles !== undefined && !fromSource && !fed && (version.size_bytes ?? 0) > 0
+
+  const sourceFolder = fromSource || fed
+  const folderButton = onChangeFolder !== undefined && !sourceFolder && (
+    <Button size="sm" variant="ghost" aria-label={t('title.folder.openLabel', { label: version.label })} onClick={() => onChangeFolder(version)}>
+      <Symbol name="folder" />
+      {t('title.folder.open')}
+    </Button>
+  )
 
   const rows: { label: string; value: string | null; mono?: boolean }[] = [
     // Seit S2 haben auch eigene Serienfassungen ein Profil.
@@ -281,6 +292,8 @@ export function VersionCard({
           </p>
         )}
         {location !== null && <LocationLine location={location} name={version.source_name ?? ''} />}
+        {version.folder_by_hand === true && <p className="pl-6 text-xs text-accent-400">{t('title.folder.byHand')}</p>}
+        {onChangeFolder !== undefined && sourceFolder && location !== null && <p className="pl-6 text-xs text-mist-500">{t('title.folder.fed')}</p>}
         {/* Rueckmeldung 20.09.2026: Ein fehlgeschlagener Download stand nur im Verlauf. Er bleibt hier stehen, bis
             er unter Downloads erledigt ist; sein Release ist gesperrt. */}
         {waitingFor !== null && (
@@ -361,7 +374,7 @@ export function VersionCard({
       {/* Gesucht wird je Titel oben auf der Seite, fuer alle Fassungen zugleich. Deshalb hier kein eigener Suchknopf mehr. */}
       {series ? (
         !fed &&
-        (onChangeWatch || canRead || canDelete) && (
+        (onChangeWatch || canRead || canDelete || onChangeFolder) && (
           <div className="mt-auto flex flex-col gap-1.5">
             <div className="flex flex-wrap gap-2">
               {onChangeWatch && (
@@ -383,6 +396,7 @@ export function VersionCard({
                   {t('series.read.action')}
                 </Button>
               )}
+              {folderButton}
               {canDelete && (
                 <Button size="sm" variant="ghost" aria-label={t('title.files.deleteAllLabel', { label: version.label })} onClick={() => onDeleteFiles(version)}>
                   <Symbol name="trash" />
@@ -422,6 +436,7 @@ export function VersionCard({
               {t('title.version.fileRead.action')}
             </Button>
           )}
+          {folderButton}
           {canDelete && (
             <Button size="sm" variant="ghost" aria-label={t('title.files.deleteLabel', { label: version.label })} onClick={() => onDeleteFiles(version)}>
               <Symbol name="trash" />

@@ -41,6 +41,7 @@ import { definitionIdOf, regularSeasons, statusText, yearsText } from './title/s
 import { TrackList } from './title/TrackList'
 import { UNASSIGNED_ANCHOR, UnassignedFiles, UnassignedJump } from './title/UnassignedFiles'
 import { useBlocklist } from './title/useBlocklist'
+import { TitleFolderDialog } from './title/TitleFolderDialog'
 import { VersionCard } from './title/VersionCard'
 import { WatchDialog } from './title/WatchDialog'
 
@@ -86,6 +87,8 @@ export function TitlePage() {
   const [episodesToken, setEpisodesToken] = useState(0)
   // /api/v1 V2: was "In den Papierkorb?" gerade fragt; null ohne offenen Dialog.
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
+  // Issue 30: die Fassung, deren Ordner von Hand geaendert wird.
+  const [folderFor, setFolderFor] = useState<(TitleVersion & { version_id: number }) | null>(null)
   const titleSearch = useTitleSearch(id)
   // Seit M3: die Suche nach einem Album, mit eigenen Routen.
   const albumSearch = useTitleSearch(id, albumSearchesApi)
@@ -512,6 +515,10 @@ export function TitlePage() {
                 const versionId = definitionIdOf(chosen)
                 if (versionId !== null) setDeleteTarget({ kind: isSeries ? 'series' : 'movie', versionId, label: chosen.label })
               }}
+              onChangeFolder={(chosen) => {
+                const versionId = definitionIdOf(chosen)
+                if (versionId !== null) setFolderFor({ ...chosen, version_id: versionId })
+              }}
             />
           ))}
         </div>
@@ -597,6 +604,7 @@ export function TitlePage() {
           }}
         />
       )}
+      {folderFor !== null && <TitleFolderDialog titleId={title.id} version={folderFor} onClose={() => setFolderFor(null)} onChanged={refresh} />}
       {deleteTarget !== null && (
         <DeleteFilesDialog
           titleId={title.id}

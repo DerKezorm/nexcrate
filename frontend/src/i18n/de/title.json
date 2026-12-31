@@ -36,6 +36,51 @@
     "target": "Wird abgelegt in {{path}}",
     "radarr": "In Radarr: {{path}}"
   },
+  "folder": {
+    "open": "Ordner ändern",
+    "openLabel": "Ordner von {{label}} ändern",
+    "title": "Ordner von {{label}} ändern",
+    "byHand": "Ordner von Hand gewählt",
+    "fed": "Den Ordner bestimmt die Verbindung, solange sie diese Fassung füllt.",
+    "nowByHand": "Heute, von Hand gewählt",
+    "nowAutomatic": "Heute, automatisch gewählt",
+    "none": "noch kein Ordner",
+    "new": "Neu",
+    "choose": "Anderen Ordner wählen",
+    "pickerTitle": "Neuen Ordner wählen",
+    "pickerHint": "Wähle den Ordner, in dem der Ordner des Titels liegt oder liegen soll. Der Ordner des Titels behält seinen Namen.",
+    "question": "Sollen die Dateien mit umziehen?",
+    "move": "Dateien verschieben",
+    "moveHint": "Der ganze Ordner des Titels zieht um, nur auf derselben Platte.",
+    "place": "Nur den Ort ändern",
+    "placeHint": "Für Dateien, die schon dort liegen. nexcrate verschiebt, kopiert und löscht nichts und liest den Ordner danach neu ein.",
+    "take": "Übernehmen",
+    "noFiles": "Es liegt noch keine Datei da. Die nächste kommt in diesen Ordner.",
+    "stays": "Die Dateien liegen schon dort. Der Ordner gilt danach als von Hand gewählt.",
+    "future": "Spätere Downloads kommen auch dorthin. Der Ordner gilt vor den Regeln und dem Standardordner.",
+    "moveBlocked": "Verschieben geht nicht: {{reason}}",
+    "placeBlocked": "Nur den Ort ändern geht nicht: {{reason}}",
+    "missing_one": "{{value}} Datei, die nexcrate kennt, liegt weder hier noch dort.",
+    "missing_other": "{{value}} Dateien, die nexcrate kennt, liegen weder hier noch dort.",
+    "automatic": "Auf automatisch zurückstellen",
+    "automaticHint": "Dann entscheiden wieder die Regeln und der Standardordner. Dateien bleiben liegen, wo sie sind.",
+    "done": "Der Ordner ist geändert.",
+    "automaticDone": "Der Ordner wird wieder automatisch gewählt.",
+    "skip": {
+      "folder_missing": "Der Ordner des Titels ist am alten Ort nicht zu sehen.",
+      "other_disk": "Das Ziel liegt auf einer anderen Platte.",
+      "shared_folder": "Eine andere Fassung liegt im selben Ordner.",
+      "target_exists": "Am Ziel gibt es den Ordner des Titels schon.",
+      "busy": "Der Titel wird gerade abgelegt oder umbenannt.",
+      "move_failed": "Das Verschieben ging nicht, nichts ist verändert.",
+      "fed": "Den Ordner bestimmt die Verbindung zu Radarr oder Sonarr.",
+      "title_folder": "Das ist der Ordner des Titels selbst. Wähle den Ordner darüber.",
+      "not_there": "Der Titel liegt dort nicht.",
+      "incomplete": "Ein Teil der Dateien liegt nur am alten Ort.",
+      "taken": "Diese Dateien gehören schon zu einer anderen Fassung.",
+      "gone": "Den Titel gibt es nicht mehr."
+    }
+  },
   "automatic": {
     "title": "Automatische Suche",
     "intro": "Wann nexcrate diesen Film von selbst sucht und was die letzte Suche gefunden hat.",
@@ -350,7 +395,10 @@
       "take_release": "Ausgabe eines Downloads als Ziel genommen",
       "discard": "Download samt Abgelegtem verworfen, Release gesperrt, neu gesucht"
     },
-    "relocated": "{{version}}: nach den Regeln umgezogen nach {{folder}}"
+    "relocated": "{{version}}: nach den Regeln umgezogen nach {{folder}}",
+    "folderMoved": "{{version}}: von Hand umgezogen nach {{folder}}",
+    "folderSet": "{{version}}: Ordner von Hand gewählt, {{folder}}",
+    "folderAutomatic": "{{version}}: Ordner wieder automatisch gewählt"
   },
   "download": {
     "progress": "{{percent}} % geladen",

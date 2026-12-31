@@ -1,5 +1,17 @@
 import { api } from './client'
-import type { DelayWithTags, FolderRule, MediaKind, Relocation, Version, VersionCreate, VersionUpdate } from './types'
+import type {
+  DelayWithTags,
+  FolderRule,
+  MediaKind,
+  Relocation,
+  TitleFolderGroup,
+  TitleFoldersPreview,
+  TitleFoldersResult,
+  TitleFolderWay,
+  Version,
+  VersionCreate,
+  VersionUpdate,
+} from './types'
 
 /** Fassungen je Medienart. */
 export const versionsApi = {
@@ -28,4 +40,15 @@ export const versionsApi = {
   relocations: (id: number) => api.get<Relocation[]>(`/versions/${id}/relocations`),
   /** Zieht die Titel je als ganzen Ordner um; wer nicht kann, steht in `left`. */
   relocate: (id: number, titleIds: number[]) => api.post<{ moved: number[]; left: { title_id: number; skip: string }[] }>(`/versions/${id}/relocate`, { title_ids: titleIds }),
+  /** In welchen Fassungen und Ordnern die markierten Titel liegen, oder mit `title_ids: null` die der Ansicht. */
+  titleFolders: (body: { kind: 'movie' | 'series'; title_ids: number[] | null; state: string | null; q: string | null; tag: string | null }) =>
+    api.post<TitleFolderGroup[]>('/versions/title-folders', body),
+  /** Vorschau eines von Hand gewaehlten Ordners; aendert nichts. Dieselben Fehler wie `setFolder`. */
+  previewTitleFolders: (id: number, titleIds: number[], folder: string) =>
+    api.post<TitleFoldersPreview>(`/versions/${id}/title-folders/preview`, { title_ids: titleIds, folder }),
+  /** Waehlt den Ordner von Hand; wer nicht kann, steht mit Grund in `left`. */
+  changeTitleFolders: (id: number, titleIds: number[], folder: string, way: TitleFolderWay) =>
+    api.post<TitleFoldersResult>(`/versions/${id}/title-folders`, { title_ids: titleIds, folder, way }),
+  /** Zurueck auf automatisch: Regeln und Standardordner entscheiden wieder. Verschiebt nichts. */
+  automaticTitleFolders: (id: number, titleIds: number[]) => api.post<TitleFoldersResult>(`/versions/${id}/title-folders/automatic`, { title_ids: titleIds }),
 }

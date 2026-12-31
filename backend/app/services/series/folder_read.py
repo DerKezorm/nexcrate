@@ -58,7 +58,7 @@ from ...models import (
     VersionDefinition,
     utcnow,
 )
-from .. import companions, companions_series, folders, media, naming_series, releases
+from .. import companions, companions_series, folders, media, naming_series, own_folder, releases
 from ..downloads import episodes as episode_reading
 from ..downloads import files, series_import
 from ..profiles import store as profile_store
@@ -415,11 +415,21 @@ def find_folder(
 
 
 def locate(db: OrmSession, version: Version) -> tuple[Path, str] | None:
-    """``find_folder`` for a version without a series folder; stages ``root_folder`` and ``relative_path``."""
+    """``find_folder`` for a version without a series folder; stages ``root_folder`` and ``relative_path``. With a
+    folder the owner chose by hand it looks only there."""
     title = db.get(Title, version.title_id)
     definition = db.get(VersionDefinition, version.version_definition_id)
     if title is None or definition is None:
         return None
+    chosen = own_folder.of(db, version.id)
+    if chosen is not None:
+        base = _visible(chosen)
+        name = naming_series.series_folder_name(naming_series.for_version(db, definition), _facts(title))
+        folder = _lookup(base, name) if base is not None and name and "/" not in name else None
+        if base is None or folder is None or _taken(db, version, str(base), folder.name):
+            return None
+        version.root_folder, version.relative_path = str(base), folder.name
+        return base, folder.name
     found = find_folder(db, definition, _facts(title), lambda root, name: _taken(db, version, root, name))
     if found is not None:
         version.root_folder, version.relative_path = str(found[0]), found[1]

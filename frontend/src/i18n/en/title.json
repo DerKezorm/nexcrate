@@ -36,6 +36,51 @@
     "target": "Will be filed in {{path}}",
     "radarr": "In Radarr: {{path}}"
   },
+  "folder": {
+    "open": "Change folder",
+    "openLabel": "Change the folder of {{label}}",
+    "title": "Change the folder of {{label}}",
+    "byHand": "Folder chosen by hand",
+    "fed": "The connection decides the folder as long as it feeds this version.",
+    "nowByHand": "Now, chosen by hand",
+    "nowAutomatic": "Now, chosen automatically",
+    "none": "no folder yet",
+    "new": "New",
+    "choose": "Choose another folder",
+    "pickerTitle": "Choose the new folder",
+    "pickerHint": "Choose the folder the title's own folder lies in or should lie in. The title's folder keeps its name.",
+    "question": "Should the files move along?",
+    "move": "Move files",
+    "moveHint": "The title's whole folder moves, on the same disk only.",
+    "place": "Update path only",
+    "placeHint": "For files that are there already. nexcrate moves, copies and deletes nothing and reads the folder again afterwards.",
+    "take": "Apply",
+    "noFiles": "There is no file yet. The next one goes into this folder.",
+    "stays": "The files are there already. The folder then counts as chosen by hand.",
+    "future": "Later downloads go there too. The folder comes before the rules and the default folder.",
+    "moveBlocked": "Moving is not possible: {{reason}}",
+    "placeBlocked": "Updating only the path is not possible: {{reason}}",
+    "missing_one": "{{value}} file nexcrate knows is neither here nor there.",
+    "missing_other": "{{value}} files nexcrate knows are neither here nor there.",
+    "automatic": "Back to automatic",
+    "automaticHint": "The rules and the default folder decide again. Files stay where they are.",
+    "done": "The folder is changed.",
+    "automaticDone": "The folder is chosen automatically again.",
+    "skip": {
+      "folder_missing": "The title's folder cannot be seen at the old place.",
+      "other_disk": "The target is on another disk.",
+      "shared_folder": "Another version lies in the same folder.",
+      "target_exists": "The title's folder already exists at the target.",
+      "busy": "The title is being filed or renamed right now.",
+      "move_failed": "Moving failed, nothing changed.",
+      "fed": "The connection to Radarr or Sonarr decides the folder.",
+      "title_folder": "This is the title's own folder. Choose the one above it.",
+      "not_there": "The title is not there.",
+      "incomplete": "Some of the files are only at the old place.",
+      "taken": "These files belong to another version already.",
+      "gone": "The title is gone."
+    }
+  },
   "automatic": {
     "title": "Automatic search",
     "intro": "When nexcrate searches this movie by itself and what the last search found.",
@@ -350,7 +395,10 @@
       "take_release": "release of a download taken as the target",
       "discard": "download thrown away with what it filed, release blocked, searched again"
     },
-    "relocated": "{{version}}: moved by the rules to {{folder}}"
+    "relocated": "{{version}}: moved by the rules to {{folder}}",
+    "folderMoved": "{{version}}: moved by hand to {{folder}}",
+    "folderSet": "{{version}}: folder chosen by hand, {{folder}}",
+    "folderAutomatic": "{{version}}: folder chosen automatically again"
   },
   "download": {
     "progress": "{{percent}} % downloaded",

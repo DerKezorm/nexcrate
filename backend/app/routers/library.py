@@ -362,6 +362,9 @@ class TitleVersion(BaseModel):
     )
     label: str
     profile_name: str | None = Field(description="The quality profile at the source.")
+    folder_by_hand: bool = Field(
+        default=False, description="The owner chose the folder by hand; it comes before the rules and the default."
+    )
     root_folder: str | None = Field(
         description="Radarr's root folder for a version a source feeds. For a version of nexcrate's own the folder its "
         "file lies below, or for one without a file the folder its next file goes into, when it has one."

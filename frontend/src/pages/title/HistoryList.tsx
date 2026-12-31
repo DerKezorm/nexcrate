@@ -140,6 +140,8 @@ function detailInSentence(entry: HistoryEntry): boolean {
     case 'takeover_undone':
     case 'requested':
     case 'withdrawn':
+    case 'folder_moved':
+    case 'folder_set':
       return true
     case 'files_deleted':
     case 'file_restored':
@@ -183,6 +185,12 @@ export function HistoryList({ entries }: { entries: HistoryEntry[] }) {
         return t('title.history.imported', { version: entry.version })
       case 'relocated':
         return t('title.history.relocated', { version: entry.version, folder: entry.detail ?? '' })
+      case 'folder_moved':
+        return t('title.history.folderMoved', { version: entry.version, folder: entry.detail ?? '' })
+      case 'folder_set':
+        return t('title.history.folderSet', { version: entry.version, folder: entry.detail ?? '' })
+      case 'folder_automatic':
+        return t('title.history.folderAutomatic', { version: entry.version })
       case 'grabbed':
         return t('title.history.grabbed', { version: entry.version })
       case 'failed':

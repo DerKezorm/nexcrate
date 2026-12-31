@@ -28,7 +28,7 @@ from ..deps import DbSession
 from ..meldungen import error, error_responses
 from ..models import PendingRelease, media
 from ..services import delay as delay_rules
-from ..services import folder_rules, folders, profiles, tags, trash
+from ..services import folder_rules, folders, library, profiles, tags, title_folders, trash
 from ..services.automatic import waiting
 from ..services.profiles import store as profile_store
 from ..services.schreibweisen import nfc
@@ -496,6 +496,147 @@ def relocate(version_id: int, payload: RelocateIn, db: DbSession) -> RelocateOut
     if row is None:
         raise error("not_found", "This does not exist, or not any more.", 404)
     return RelocateOut.model_validate(folder_rules.relocate(db, row, payload.title_ids))
+
+
+# --- A folder chosen by hand (issue 30) ---------------------------------------------------------------------------- #
+
+
+class TitleFolderGroupsIn(BaseModel):
+    kind: Literal["movie", "series"] = "movie"
+    title_ids: list[int] | None = Field(
+        default=None, max_length=10_000, description="The marked titles. Given, they count and the view is ignored."
+    )
+    state: str | None = Field(default=None, description="The state filter of the view, as in `GET /api/library`.")
+    q: str | None = Field(default=None, max_length=200, description="The search text of the view.")
+    tag: str | None = Field(default=None, max_length=64, description="The tag filter of the view.")
+
+
+class TitleFolderGroup(BaseModel):
+    version_id: int
+    label: str
+    folder: str | None = Field(description="The folder these titles lie in or go to; null while they have none.")
+    title_ids: list[int]
+    fed: int = Field(description="Titles of this version a source feeds; their folder is decided there.")
+
+
+class TitleFoldersIn(BaseModel):
+    title_ids: list[int] = Field(min_length=1, max_length=10_000)
+    folder: str = Field(
+        max_length=4096, description="A folder from GET /api/folders: the one the titles' own folders lie in."
+    )
+
+
+class TitleFoldersChangeIn(TitleFoldersIn):
+    way: Literal["move", "place"] = Field(
+        description="move: the titles' folders move there. place: they lie there already, no file is touched."
+    )
+
+
+class TitleFolder(BaseModel):
+    title_id: int
+    name: str
+    year: int | None
+    current: str | None = Field(description="The folder the title's own folder lies in now, or its next file goes to.")
+    folder: str | None = Field(description="The title's own folder, which keeps its name; null without files.")
+    by_hand: bool
+    move: str | None = Field(
+        description="Why it cannot move, null when it can: fed, title_folder, folder_missing, other_disk, "
+        "target_exists or shared_folder."
+    )
+    place: str | None = Field(
+        description="Why only the record cannot change, null when it can: fed, title_folder, not_there, incomplete "
+        "(some files of a series lie only in the old folder) or taken."
+    )
+    missing: int = Field(description="Recorded files of a series that lie in neither folder.")
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TitleFoldersPreview(BaseModel):
+    folder: str
+    titles: list[TitleFolder]
+
+
+class TitleFoldersOut(BaseModel):
+    changed: list[int]
+    left: list[dict[str, Any]] = Field(
+        description="Titles that stayed, each with `skip`: a reason of the preview, busy, move_failed or gone."
+    )
+
+
+class TitleFoldersAutomaticIn(BaseModel):
+    title_ids: list[int] = Field(min_length=1, max_length=10_000)
+
+
+def _with_title_folders(db: DbSession, version_id: int) -> media.VersionDefinition:
+    row = db.get(media.VersionDefinition, version_id)
+    if row is None:
+        raise error("not_found", "This does not exist, or not any more.", 404)
+    if row.kind not in title_folders.KINDS:
+        raise error("invalid_input", "The input is not valid.", 422, fields=["version_id"])
+    return row
+
+
+_FOLDER_ERRORS = error_responses(
+    (404, "not_found"), (404, "folder_not_visible"), (422, "folder_not_writable"), (409, "folder_in_use"),
+    (422, "invalid_input"),
+)  # fmt: skip
+
+
+@router.post(
+    "/title-folders",
+    response_model=list[TitleFolderGroup],
+    summary="The folders of marked titles",
+    description="Which versions and folders the marked titles, or the titles of a view, lie in. Nothing changes.",
+)
+def title_folder_groups(payload: TitleFolderGroupsIn, db: DbSession) -> list[TitleFolderGroup]:
+    title_ids = payload.title_ids
+    if title_ids is None:
+        view = library.title_conditions(payload.kind, payload.state, payload.q, payload.tag)
+        title_ids = list(db.scalars(select(media.Title.id).where(*view)))
+    return [TitleFolderGroup.model_validate(group) for group in title_folders.groups(db, payload.kind, title_ids)]
+
+
+@router.post(
+    "/{version_id}/title-folders/preview",
+    response_model=TitleFoldersPreview,
+    summary="What choosing a folder by hand would do",
+    description="For each title where its folder would lie, and why moving it or changing only the record is not "
+    "possible. The folder is checked like the version's own one. Nothing changes.",
+    responses=_FOLDER_ERRORS,
+)
+def preview_title_folders(version_id: int, payload: TitleFoldersIn, db: DbSession) -> TitleFoldersPreview:
+    row = _with_title_folders(db, version_id)
+    found = title_folders.preview(db, row, payload.title_ids, payload.folder)
+    return TitleFoldersPreview.model_validate(found, from_attributes=True)
+
+
+@router.post(
+    "/{version_id}/title-folders",
+    response_model=TitleFoldersOut,
+    summary="Choose the folder of titles by hand",
+    description="`move` moves each title's folder as a whole, on the same disk only. `place` changes only the record "
+    "of titles that lie in the chosen folder already and reads them again; no file is copied, moved, renamed or "
+    "deleted. The folder then comes before the library rules and the default folder. Each title changes whole or "
+    "stays; its other versions are not touched.",
+    responses=_FOLDER_ERRORS,
+)
+def change_title_folders(version_id: int, payload: TitleFoldersChangeIn, db: DbSession) -> TitleFoldersOut:
+    row = _with_title_folders(db, version_id)
+    return TitleFoldersOut.model_validate(title_folders.apply(row.id, payload.title_ids, payload.folder, payload.way))
+
+
+@router.post(
+    "/{version_id}/title-folders/automatic",
+    response_model=TitleFoldersOut,
+    summary="Choose the folder of titles automatically again",
+    description="The library rules and the default folder decide again. Nothing moves: a title with files stays where "
+    "it lies until it is moved by the rules, one without files gets its next file where the rules say.",
+    responses=error_responses((404, "not_found"), (422, "invalid_input")),
+)
+def automatic_title_folders(version_id: int, payload: TitleFoldersAutomaticIn, db: DbSession) -> TitleFoldersOut:
+    row = _with_title_folders(db, version_id)
+    return TitleFoldersOut(changed=title_folders.automatic(db, row, payload.title_ids), left=[])
 
 
 @router.put(

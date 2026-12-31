@@ -9,6 +9,9 @@ that fits a title decides. A rule looks at one thing of the title:
 * ``tag``: one of the title's tags, by id.
 * ``series_type``: ``standard``, ``daily`` or ``anime``; series only.
 
+**A folder chosen by hand** (``own_folder``, issue 30) comes before every rule and the default folder: ``folder_for``
+gives it first, so moving by the rules never takes such a title back.
+
 Rules hold for new titles only. They are read where the folder is chosen today, when the first file
 of a version is filed (``downloads/importing.py``, ``series_import``); a version with a file stays where it lies.
 
@@ -26,17 +29,19 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session as OrmSession
 
 from ..db import get_setting, set_setting
 from ..meldungen import error
 from ..models import HistoryEntry, Title, Version, VersionDefinition, utcnow
-from . import calendar_feed, folders
+from . import calendar_feed, folders, own_folder
 from . import tags as tag_store
 
 logger = logging.getLogger("nexcrate.folder_rules")
@@ -150,11 +155,22 @@ def fits(rule: Rule, title: Title, tag_ids: set[int], country: str) -> bool:
 
 
 def folder_for(db: OrmSession, definition: VersionDefinition | None, title: Title | None) -> str | None:
-    """The folder a new file of this title goes to in this version: the first fitting rule's, else the default."""
+    """The folder a new file of this title goes to in this version: the one the owner chose by hand, else the first
+    fitting rule's, else the default."""
     if definition is None:
         return None
     if title is None:
         return definition.folder
+    version_id = db.scalar(
+        select(Version.id).where(
+            Version.title_id == title.id,
+            Version.version_definition_id == definition.id,
+            Version.source_id.is_(None),
+        )
+    )
+    chosen = own_folder.of(db, version_id) if version_id is not None else None
+    if chosen is not None:
+        return chosen
     rules = load(db, definition.id)
     if not rules:
         return definition.folder
@@ -179,6 +195,88 @@ def _device(path: Path) -> int | None:
         return None
 
 
+def top_of(version: Version) -> str | None:
+    """The title's own folder below ``root_folder``, which moves as a whole; None while nothing is recorded."""
+    parts = PurePosixPath((version.relative_path or "").replace("\\", "/")).parts
+    return parts[0] if parts else None
+
+
+def blocked(db: OrmSession, version: Version, target: str) -> str | None:
+    """Why the title's folder cannot move into ``target`` as a whole (one of ``SKIPS``), or None when it can."""
+    top = top_of(version)
+    if version.root_folder is None or top is None:
+        return "folder_missing"
+    try:
+        old_root, _mount = folders.visible(version.root_folder)
+        new_root, _mount = folders.visible(target)
+    except folders.NotVisible:
+        return "folder_missing"
+    if not (old_root / top).exists():
+        return "folder_missing"
+    if _device(old_root) != _device(new_root):
+        return "other_disk"
+    if (new_root / top).exists():
+        return "target_exists"
+    shared = db.scalar(
+        select(Version.id).where(
+            Version.id != version.id,
+            Version.root_folder == version.root_folder,
+            (Version.relative_path == top) | Version.relative_path.like(top + "/%"),
+        )
+    )
+    return "shared_folder" if shared is not None else None
+
+
+def move(
+    db: OrmSession, definition: VersionDefinition, version: Version, target: str, event: str,
+    also: Callable[[], None] | None = None,
+) -> str | None:  # fmt: skip
+    """Move the title's folder into ``target`` and commit the new ``root_folder`` with a history entry ``event`` and
+    what ``also`` stages. Returns why it stayed, or None. The folder goes back when the database refuses."""
+    from .rename import apply as rename_apply
+    from .rename import guard
+
+    title_id = version.title_id
+    try:
+        with guard.renaming([title_id]):
+            # Looked at again while the title is held: the preview may be old.
+            skip = blocked(db, version, target)
+            top = top_of(version)
+            if skip is not None or top is None:
+                return skip
+            old_root, _mount = folders.visible(version.root_folder or "")
+            new_root, _mount = folders.visible(target)
+            done, created = rename_apply.move_all([(old_root / top, new_root / top)], [new_root])
+            try:
+                record(db, definition, version, str(new_root), event)
+                if also is not None:
+                    also()
+                db.commit()
+            except SQLAlchemyError:
+                db.rollback()
+                rename_apply.back(done, created)
+                logger.warning("The move of title %d is taken back, the database refused it", title_id)
+                return "move_failed"
+    except guard.Busy:
+        return "busy"
+    except rename_apply.MoveFailed:
+        return "move_failed"
+    return None
+
+
+def record(db: OrmSession, definition: VersionDefinition, version: Version, folder: str, event: str) -> None:
+    """Stage the version's new ``root_folder`` and the history entry; the caller commits."""
+    moment = utcnow()
+    version.root_folder = folder
+    version.updated_at = moment
+    db.add(
+        HistoryEntry(
+            title_id=version.title_id, version_id=version.id, version_definition_id=definition.id,
+            version_label=definition.label, event=event, at=moment, detail=folder[:1024],
+        )
+    )  # fmt: skip
+
+
 def _plan(db: OrmSession, definition: VersionDefinition, version: Version, title: Title) -> dict[str, Any] | None:
     """One title's move, or None when it lies where the rules say. ``skip`` names why it cannot move."""
     if version.root_folder is None or not version.relative_path:
@@ -186,34 +284,10 @@ def _plan(db: OrmSession, definition: VersionDefinition, version: Version, title
     target = folder_for(db, definition, title)
     if target is None or Path(target) == Path(version.root_folder):
         return None
-    top = PurePosixPath(version.relative_path).parts[0]
-    found: dict[str, Any] = {
+    return {
         "title_id": title.id, "name": title.title, "year": title.year, "from": version.root_folder, "to": target,
-        "folder": top, "skip": None,
+        "folder": top_of(version), "skip": blocked(db, version, target),
     }  # fmt: skip
-    try:
-        old_root, _mount = folders.visible(version.root_folder)
-        new_root, _mount = folders.visible(target)
-    except folders.NotVisible:
-        found["skip"] = "folder_missing"
-        return found
-    if not (old_root / top).exists():
-        found["skip"] = "folder_missing"
-    elif _device(old_root) != _device(new_root):
-        found["skip"] = "other_disk"
-    elif (new_root / top).exists():
-        found["skip"] = "target_exists"
-    else:
-        shared = db.scalar(
-            select(Version.id).where(
-                Version.id != version.id,
-                Version.root_folder == version.root_folder,
-                (Version.relative_path == top) | Version.relative_path.like(top + "/%"),
-            )
-        )
-        if shared is not None:
-            found["skip"] = "shared_folder"
-    return found
 
 
 def _own(db: OrmSession, definition: VersionDefinition) -> list[tuple[Version, Title]]:
@@ -241,9 +315,6 @@ def relocations(db: OrmSession, definition: VersionDefinition) -> list[dict[str,
 
 def relocate(db: OrmSession, definition: VersionDefinition, title_ids: list[int]) -> dict[str, Any]:
     """Move these titles into their rule's folder, one by one; each either moves whole or stays. Commits per title."""
-    from .rename import apply as rename_apply
-    from .rename import guard
-
     wanted = set(title_ids)
     moved: list[int] = []
     left: list[dict[str, Any]] = []
@@ -253,30 +324,11 @@ def relocate(db: OrmSession, definition: VersionDefinition, title_ids: list[int]
         item = _plan(db, definition, version, title)
         if item is None:
             continue
-        if item["skip"] is not None:
-            left.append({"title_id": title.id, "skip": item["skip"]})
+        title_id = title.id
+        skip = item["skip"] or move(db, definition, version, item["to"], "relocated")
+        if skip is not None:
+            left.append({"title_id": title_id, "skip": skip})
             continue
-        old_root, _mount = folders.visible(version.root_folder or "")
-        new_root, _mount = folders.visible(item["to"])
-        try:
-            with guard.renaming([title.id]):
-                rename_apply.move_all([(old_root / item["folder"], new_root / item["folder"])], [new_root])
-        except guard.Busy:
-            left.append({"title_id": title.id, "skip": "busy"})
-            continue
-        except rename_apply.MoveFailed:
-            left.append({"title_id": title.id, "skip": "move_failed"})
-            continue
-        moment = utcnow()
-        version.root_folder = str(new_root)
-        version.updated_at = moment
-        db.add(
-            HistoryEntry(
-                title_id=title.id, version_id=version.id, version_definition_id=definition.id,
-                version_label=definition.label, event="relocated", at=moment, detail=str(new_root)[:1024],
-            )
-        )  # fmt: skip
-        db.commit()
-        moved.append(title.id)
-        logger.info("Title %d moved by the library rules of version definition %d", title.id, definition.id)
+        moved.append(title_id)
+        logger.info("Title %d moved by the library rules of version definition %d", title_id, definition.id)
     return {"moved": moved, "left": left}

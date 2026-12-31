@@ -31,7 +31,7 @@ from ..models import (
     Version,
     VersionDefinition,
 )
-from . import images, judging, schreibweisen, tags, tmdb
+from . import images, judging, own_folder, schreibweisen, tags, tmdb
 from .automatic import clock as automatic_clock
 from .automatic import planning as automatic_planning
 from .downloads import store as download_store
@@ -621,6 +621,7 @@ def detail(db: OrmSession, title_id: int) -> dict[str, Any] | None:
             "label": label,
             "profile_name": version.profile_name,
             "root_folder": version.root_folder,
+            "folder_by_hand": version.source_id is None and own_folder.of(db, version.id) is not None,
             "state": version.state,
             "quality": version.quality,
             **upgrade_facts(version, rules.get(version.version_definition_id), title.original_language),

@@ -64,11 +64,14 @@ RUN_STATUSES = ("running", "done", "failed")
 #: files into the recycle bin and one back; detail the count, after a space the key's name when a program did it.
 #: ``operated`` since V3: a program acted on a download (retry, remove, assign ...); detail the
 #: action, after a space the key's name.
+#: ``folder_moved``, ``folder_set`` and ``folder_automatic`` since issue 30: the owner chose the folder of a version by
+#: hand, with its files moved there or without touching them, or went back to automatic; detail the folder.
 HISTORY_EVENTS = (
     "added", "imported", "grabbed", "failed", "taken_over", "takeover_undone", "found_on_disk", "restored",
     "renumbered", "episodes_late", "episodes_filed", "episode_renamed", "file_relinked",
     "album_appeared", "album_type_changed", "album_gone", "target_changed", "album_filed", "tags_written",
     "renamed", "rename_undone", "requested", "withdrawn", "files_deleted", "file_restored", "operated", "relocated",
+    "folder_moved", "folder_set", "folder_automatic",
 )  # fmt: skip
 #: Who brought a version: an import, or the owner. A version the owner added keeps ``owner`` when a
 #: source takes it over.

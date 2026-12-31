@@ -11,6 +11,7 @@ import { useNotice } from '../../components/useNotice'
 import { formatNumber } from '../../lib/format'
 import type { StateFilter } from './address'
 import type { Selection } from './selection'
+import { FolderManyDialog } from './FolderManyDialog'
 import { RemoveManyDialog } from './RemoveManyDialog'
 import { SeriesTypeDialog } from './SeriesTypeDialog'
 import { TagsDialog } from './TagsDialog'
@@ -53,6 +54,7 @@ export function SelectionBar({
   const [tagging, setTagging] = useState(false)
   const [typing, setTyping] = useState(false)
   const [removing, setRemoving] = useState(false)
+  const [moving, setMoving] = useState(false)
   const count = selection.count(total)
   const nothing = count === 0
 
@@ -130,6 +132,13 @@ export function SelectionBar({
               {t('tags.dialog.open')}
             </Button>
           )}
+          {/* Issue 30: den Ordner vieler Filme oder Serien von Hand aendern, mit oder ohne Umzug der Dateien. */}
+          {kind !== 'album' && !artists && (
+            <Button variant="ghost" size="sm" disabled={busy || nothing} onClick={() => setMoving(true)}>
+              <Symbol name="folder" />
+              {t('title.folder.open')}
+            </Button>
+          )}
           {/* 24.09.2026: mehrere Titel auf einmal entfernen, wahlweise samt Dateien in den Papierkorb. */}
           {!artists && (
             <Button variant="ghost" size="sm" disabled={busy || nothing} onClick={() => setRemoving(true)}>
@@ -154,6 +163,21 @@ export function SelectionBar({
               t('library.select.seriesType.done', { count: result.changed, value: number(result.changed) }) +
                 (result.fed > 0 ? ' ' + t('library.select.seriesType.fed', { count: result.fed, value: number(result.fed) }) : ''),
             )
+            onDone()
+            selection.stop()
+          }}
+        />
+      )}
+      {moving && kind !== 'album' && (
+        <FolderManyDialog
+          count={count}
+          scope={{ kind, ids: ids(), state: state === 'all' ? null : state, q: q || null, tag: tag || null }}
+          onClose={() => setMoving(false)}
+          onDone={(result) => {
+            setMoving(false)
+            const parts = [t('library.select.folder.done', { count: result.changed.length, value: number(result.changed.length) })]
+            if (result.left.length > 0) parts.push(t('library.select.folder.doneLeft', { count: result.left.length, value: number(result.left.length) }))
+            notify(parts.join(' '))
             onDone()
             selection.stop()
           }}

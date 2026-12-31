@@ -42,7 +42,8 @@ releases. Posters and covers in them are placeholder artwork.
 - **Switching over** from Radarr, Sonarr and Lidarr: read their library, indexers, download
   clients and profiles, then take the files over; or start from the folders on disk.
 - **Rename** whole libraries with a preview and an undo, **library rules** that pick the target
-  folder by genre, certification, tag or kind of series.
+  folder by genre, certification, tag or kind of series, and a **folder by hand** for single titles or
+  many at once, with the files moved or only the path updated.
 - **Discover:** twenty movies, shows or albums per list that the library lacks yet: new to get,
   popular, acclaimed, classics. Movies only once they are out on digital or disc, filters for
   country, genre and language, and "not interested" hides a title for good.

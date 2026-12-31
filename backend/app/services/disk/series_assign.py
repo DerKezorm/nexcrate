@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session as OrmSession
 from ...db import SessionLocal
 from ...meldungen import error
 from ...models import DiskFolder, DiskRoot, Title, Version, VersionDefinition, utcnow
-from .. import companions, companions_series, folders, library, tmdb
+from .. import companions, companions_series, folders, library, own_folder, tmdb
 from ..downloads import files
 from ..series import folder_read, tmdb_series, watching
 from ..series import store as series_store
@@ -142,6 +142,7 @@ def record(
             # ⚠️ Only when the owner chose a rule in the dialog: applying one overwrites every switch he set.
             watching.apply_rule(db, version, rule, from_season, on, write=True)
     version.root_folder = root.path
+    own_folder.follow(db, version)
     version.relative_path = row.relative_path
     version.own_since = moment
     version.files_read_at = None

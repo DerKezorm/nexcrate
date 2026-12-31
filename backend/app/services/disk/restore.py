@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session as OrmSession
 
 from ...db import SessionLocal
 from ...models import DiskFolder, DiskRoot, ExtraFile, HistoryEntry, Title, Version, VersionDefinition, utcnow
-from .. import companions, judging, media, schreibweisen
+from .. import companions, judging, media, own_folder, schreibweisen
 from ..downloads import files, store
 from ..subtitles import records as subtitle_records
 from . import roots as root_service
@@ -177,6 +177,7 @@ def _restore_entry(
     version.has_file = True
     version.file_ref = f"disk:{row.id}"[:64]
     version.root_folder = str(root_path)
+    own_folder.follow(db, version)
     version.relative_path = f"{row.relative_path}/{file_name}"[:2048]
     version.size = size
     version.quality = quality

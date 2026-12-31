@@ -34,7 +34,7 @@ from ... import __version__
 from ...db import SessionLocal
 from ...meldungen import error
 from ...models import DiskFolder, DiskRoot, HistoryEntry, Source, Title, Version, VersionDefinition, utcnow
-from .. import companions, judging, library, media, schreibweisen, tmdb
+from .. import companions, judging, library, media, own_folder, schreibweisen, tmdb
 from ..downloads import files, store
 from ..releases import parser as release_parser
 from . import roots as root_service
@@ -251,6 +251,7 @@ def _fill_version(
     version.has_file = True
     version.file_ref = f"disk:{row.id}"[:64]
     version.root_folder = str(located.root)
+    own_folder.follow(db, version)
     version.relative_path = f"{row.relative_path}/{located.file_name}"[:2048]
     version.size = located.size
     version.quality = facts.quality
@@ -512,6 +513,7 @@ def take_path(row_id: int) -> int:
             raise folder_changed()
         located = locate(root, row, str(entry.get("file")))
         version.root_folder = str(located.root)
+        own_folder.follow(db, version)
         version.relative_path = f"{row.relative_path}/{located.file_name}"[:2048]
         version.size = located.size
         version.updated_at = moment

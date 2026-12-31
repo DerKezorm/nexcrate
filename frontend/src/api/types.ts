@@ -384,6 +384,8 @@ export type TitleVersion = {
   added_by: VersionAddedBy
   profile_name: string | null
   root_folder: string | null
+  /** Der Besitzer hat den Ordner von Hand gewaehlt (Issue 30). Fehlt bei einem Server von davor. */
+  folder_by_hand?: boolean
   state: VersionState
   quality: string | null
   upgrade_to: string | null
@@ -470,6 +472,9 @@ export type VersionLocation = { kind: VersionLocationKind; path: string }
 export type HistoryEvent =
   | 'added'
   | 'relocated'
+  | 'folder_moved'
+  | 'folder_set'
+  | 'folder_automatic'
   | 'imported'
   | 'grabbed'
   | 'failed'
@@ -3619,6 +3624,25 @@ export type FolderRuleWhen = 'genre' | 'certification' | 'tag' | 'series_type'
 export type FolderRule = { when: FolderRuleWhen; values: string[]; folder: string }
 /** Ein Titel, den die Regeln woanders haetten (`GET /api/versions/{id}/relocations`). */
 export type Relocation = { title_id: number; name: string; year: number | null; from: string; to: string; folder: string; skip: string | null }
+
+/** Die Ordner markierter Titel (`POST /api/versions/title-folders`). `fed`: Titel, deren Ordner Radarr oder Sonarr bestimmt. */
+export type TitleFolderGroup = { version_id: number; label: string; folder: string | null; title_ids: number[]; fed: number }
+/** `move`: die Dateien ziehen um. `place`: sie liegen schon dort, nur der Eintrag aendert sich. */
+export type TitleFolderWay = 'move' | 'place'
+/** Ein Titel in der Vorschau. `move` und `place` nennen, warum der Weg nicht geht; null heisst, er geht. */
+export type TitleFolder = {
+  title_id: number
+  name: string
+  year: number | null
+  current: string | null
+  folder: string | null
+  by_hand: boolean
+  move: string | null
+  place: string | null
+  missing: number
+}
+export type TitleFoldersPreview = { folder: string; titles: TitleFolder[] }
+export type TitleFoldersResult = { changed: number[]; left: { title_id: number; skip: string }[] }
 
 /** Entdecken (05.10.2026): `GET /api/discover`. */
 export type DiscoverState = {
