@@ -367,8 +367,8 @@ def switch_on(db: OrmSession, title: Title, version: Version, scope: SeriesScope
 def switch_off(db: OrmSession, title: Title, version: Version, scope: SeriesScope, on: str) -> bool:
     """Switch off what a scope names; the whole series also takes the rule ``none``, so no later season comes."""
     if scope.whole:
-        change = watching.apply_rule(db, version, "none", None, on, write=False)
-        if change.watched == 0 and version.watch_rule == "none":
+        # The rule alone says nothing: a request without later seasons takes ``none`` too, with its seasons switched on.
+        if version.watch_rule == "none" and not _series_watches(db, version) and not _any_season_on(db, version):
             return False
         watching.apply_rule(db, version, "none", None, on, write=True)
         return True
@@ -394,6 +394,18 @@ def _series_watches(db: OrmSession, version: Version) -> bool:
         db.scalar(
             select(EpisodeVersion.episode_id)
             .where(EpisodeVersion.version_id == version.id, EpisodeVersion.watched.is_(True))
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def _any_season_on(db: OrmSession, version: Version) -> bool:
+    """A season's own switch: it can be on while the season has no episodes yet."""
+    return (
+        db.scalar(
+            select(SeasonVersion.season_id)
+            .where(SeasonVersion.version_id == version.id, SeasonVersion.watched.is_(True))
             .limit(1)
         )
         is not None
