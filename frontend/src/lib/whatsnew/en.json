@@ -1171,6 +1171,21 @@
         "When a title moves by the rules and the database refuses, its folder goes back to its old place.",
         "The database does not change."
       ]
+    },
+    "1.14.1": {
+      "lead": "When a program such as nexview takes back a whole series, nexcrate now really stops monitoring it.",
+      "sections": [
+        {
+          "title": "Take back a whole series",
+          "body": "When a series had been requested without later seasons, taking back or freezing the whole series through the API changed nothing: nexcrate reported success and went on monitoring it. Now nothing is switched on any more afterwards. This also holds for the switch in the iPhone app.",
+          "where": "Settings › System › API keys"
+        }
+      ],
+      "smallTitle": "Also",
+      "small": [
+        "Series still monitored because of this stay as they are: take them back once more or switch them off on their page.",
+        "The database does not change."
+      ]
     }
   }
 }

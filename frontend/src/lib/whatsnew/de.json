@@ -1171,6 +1171,21 @@
         "Zieht ein Titel nach den Regeln um und die Datenbank lehnt ab, kommt sein Ordner an den alten Platz zurück.",
         "Die Datenbank ändert sich nicht."
       ]
+    },
+    "1.14.1": {
+      "lead": "Nimmt ein Programm wie nexview eine ganze Serie zurück, hört nexcrate jetzt wirklich auf, sie zu beobachten.",
+      "sections": [
+        {
+          "title": "Ganze Serie zurücknehmen",
+          "body": "War eine Serie ohne künftige Staffeln angefragt, änderte das Zurücknehmen oder Einfrieren der ganzen Serie über die API nichts: nexcrate meldete Erfolg und beobachtete sie weiter. Jetzt ist danach nichts mehr eingeschaltet. Das gilt auch für den Schalter in der iPhone-App.",
+          "where": "Einstellungen › System › API-Schlüssel"
+        }
+      ],
+      "smallTitle": "Außerdem",
+      "small": [
+        "Serien, die deshalb noch beobachtet werden, bleiben, wie sie sind: einmal erneut zurücknehmen oder auf ihrer Seite ausschalten.",
+        "An der Datenbank ändert sich nichts."
+      ]
     }
   }
 }
