@@ -1145,6 +1145,32 @@
         "Wer den API-Schlüssel eines Geräts widerruft, nimmt ihm auch die Mitteilungen.",
         "Die Datenbank ändert sich nicht."
       ]
+    },
+    "1.14.0": {
+      "lead": "Der Ordner eines Films oder einer Serie lässt sich jetzt von Hand wählen, je Fassung, für einen Titel oder für viele auf einmal.",
+      "sections": [
+        {
+          "title": "Ordner ändern",
+          "body": "Du wählst einen anderen Ordner aus der Liste und sagst dann, ob die Dateien mit umziehen. „Nur den Ort ändern“ ist für Dateien, die schon dort liegen: nexcrate prüft, ob der Titel wirklich da ist, fasst keine Datei an und liest den Ordner danach neu ein. Verschieben geht nur auf derselben Platte.",
+          "where": "Titel › Fassungen › Ordner ändern"
+        },
+        {
+          "title": "Viele Titel auf einmal",
+          "body": "Markierte Titel bekommen gemeinsam einen neuen Ordner. Eine Vorschau zeigt je Titel den alten und den neuen Ort und nennt den Grund, wenn einer bleibt. Die Ordner darunter, auch die der Staffeln, bleiben, wie sie sind.",
+          "where": "Bibliothek › Auswählen › Ordner ändern"
+        },
+        {
+          "title": "Deine Wahl gilt",
+          "body": "Spätere Downloads kommen auch in den gewählten Ordner. Er gilt vor den Regeln und dem Standardordner, bis du ihn änderst oder auf automatisch zurückstellst.",
+          "where": "Titel › Fassungen › Ordner ändern › Auf automatisch zurückstellen"
+        }
+      ],
+      "smallTitle": "Außerdem",
+      "small": [
+        "Fassungen, die eine Verbindung zu Radarr oder Sonarr füllt, behalten den Ordner von dort.",
+        "Zieht ein Titel nach den Regeln um und die Datenbank lehnt ab, kommt sein Ordner an den alten Platz zurück.",
+        "Die Datenbank ändert sich nicht."
+      ]
     }
   }
 }

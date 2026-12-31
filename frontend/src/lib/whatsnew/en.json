@@ -1145,6 +1145,32 @@
         "Revoking the API key of a device also ends its notifications.",
         "The database does not change."
       ]
+    },
+    "1.14.0": {
+      "lead": "You can now choose the folder of a movie or series by hand, per version, for one title or for many at once.",
+      "sections": [
+        {
+          "title": "Change folder",
+          "body": "You pick another folder from the list and then say whether the files move along. \"Update path only\" is for files that are there already: nexcrate checks that the title really is there, touches no file and reads the folder again afterwards. Moving works on the same disk only.",
+          "where": "Title › Versions › Change folder"
+        },
+        {
+          "title": "Many titles at once",
+          "body": "Marked titles get a new folder together. A preview shows the old and the new place of each title and names the reason when one stays. The folders below, seasons included, stay as they are.",
+          "where": "Library › Select › Change folder"
+        },
+        {
+          "title": "Your choice holds",
+          "body": "Later downloads go to the chosen folder too. It comes before the rules and the default folder until you change it or go back to automatic.",
+          "where": "Title › Versions › Change folder › Back to automatic"
+        }
+      ],
+      "smallTitle": "Also",
+      "small": [
+        "Versions a connection to Radarr or Sonarr fills keep the folder from there.",
+        "When a title moves by the rules and the database refuses, its folder goes back to its old place.",
+        "The database does not change."
+      ]
     }
   }
 }
